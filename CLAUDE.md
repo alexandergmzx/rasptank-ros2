@@ -4,9 +4,12 @@ Adeept RaspTank Pro — ROS 2 Jazzy packages for robot2 of the two-robot fleet.
 System-level design lives in the fleet repo: `robot-fleet/docs/architecture.md`
 (decisions D-nn, open items OI-nn). This file is the robot's hard truth.
 
-**Everything here is STUBS — no functional node code exists yet.** Every number
-below is tagged `[measured]`, `[vendor claim]`, or `[estimate]`; a number
-without provenance is a bug.
+**State (since session 2): `rasptank_safety` and `rasptank_sim` are
+FUNCTIONAL and gated in simulation; the hardware-touching packages
+(`rasptank_base`, `rasptank_sensors` drivers, provisioning) remain STUBS —
+they need the robot, and OI-06 gates the Pi.** Every number below is tagged
+`[measured]`, `[vendor claim]`, or `[estimate]`; a number without provenance
+is a bug. Simulation numbers validate the STACK, never the robot.
 
 ## Hard constraints
 
@@ -72,6 +75,25 @@ Ground-station side (scan matcher `robot2/odom_laser`, EKF, TF): fleet repo,
 
 The MicroROS BEST_EFFORT trap applies fleet-wide: a RELIABLE subscriber on a
 BEST_EFFORT sensor topic silently receives nothing.
+
+## Quickstart — simulation (works today; no hardware)
+
+```bash test:lifecycle
+# From the fleet workspace (ground_station/, the sole fleet environment —
+# Amendment A2.3), on a scratch domain with the UDP-only DDS profile (OI-13):
+export ROS_DOMAIN_ID=67 FASTDDS_DEFAULT_PROFILES_FILE=$PWD/fastdds_udp_only.xml
+ros2 launch fleet_bringup robot2_sim_bringup_launch.py     # fake robot + REAL stack
+```
+
+```bash test:auto
+./tools/check_rasptank_contract.py          # rates/QoS/frames vs the contract table
+./tools/test_failsafe.py --domain 69        # deadman verdict suite, isolated domain
+```
+
+Measured in sim 2026-08-07: contract PASS (scan 10.0 Hz, imu 97.8 Hz,
+BEST_EFFORT); failsafe verdict-class parity with the Yahboom suite MATCH
+(latched runaway without deadman; 420–490 ms stops with it). Full tables:
+fleet repo, `docs/research-plan.md`.
 
 ## Quickstart (bench — once P0 lands; today these are the intended commands)
 
