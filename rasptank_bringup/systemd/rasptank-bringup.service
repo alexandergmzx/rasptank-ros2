@@ -1,7 +1,8 @@
 # rasptank-bringup.service — onboard node set (minus the deadman).
-# STUB: paths/user finalized by tools/provision_pi.py once OI-06 (the OS
-# install path) is resolved. Boots the robot into a safe working state:
-# sensors publishing, motors gated behind the governor, nothing moving.
+# [implemented, UNVERIFIED on hardware] — installed by tools/provision_pi.py
+# (units phase); first-boot verification is the P0 gate. Boots the robot into
+# a safe working state: sensors publishing, motors gated behind the governor,
+# nothing moving.
 [Unit]
 Description=RaspTank onboard bringup (drivers + governor)
 After=network.target rasptank-safety.service
@@ -10,7 +11,8 @@ Wants=rasptank-safety.service
 [Service]
 Type=simple
 User=rasptank
-# Environment=ROS_DOMAIN_ID=20   (fleet domain, decision D-09)
+Environment=ROS_DOMAIN_ID=20
+# ^ fleet domain, decision D-09.
 ExecStart=/bin/sh -lc '. /opt/ros/jazzy/setup.sh && . /home/rasptank/rasptank_ws/install/setup.sh && exec ros2 launch rasptank_bringup onboard_launch.py'
 Restart=on-failure
 RestartSec=2

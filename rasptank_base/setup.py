@@ -19,7 +19,8 @@ setup(
     zip_safe=True,
     maintainer='Alexander Gomez',
     maintainer_email='alexander.gomez.contact@gmail.com',
-    description='RaspTank motor + arm bridges (stubs).',
+    description='RaspTank motor bridge on the motor_hw seam '
+                '[implemented, UNVERIFIED on hardware]; arm bridge stub.',
     license='MIT',
     tests_require=['pytest'],
     entry_points={

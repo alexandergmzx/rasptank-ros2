@@ -20,7 +20,8 @@ setup(
     zip_safe=True,
     maintainer='Alexander Gomez',
     maintainer_email='alexander.gomez.contact@gmail.com',
-    description='RaspTank onboard bringup: launch + systemd units (stubs).',
+    description='RaspTank onboard bringup: launch + systemd units '
+                '[implemented, UNVERIFIED on hardware].',
     license='MIT',
     tests_require=['pytest'],
     entry_points={'console_scripts': []},

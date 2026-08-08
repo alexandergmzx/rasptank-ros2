@@ -20,7 +20,8 @@ setup(
     zip_safe=True,
     maintainer='Alexander Gomez',
     maintainer_email='alexander.gomez.contact@gmail.com',
-    description='RaspTank sensors: MPU6050 node + lidar/filter launch (stubs).',
+    description='RaspTank sensors: MPU6050 node on the I2C seam, occlusion '
+                'filter chain, lidar launch [implemented, UNVERIFIED on hw].',
     license='MIT',
     tests_require=['pytest'],
     entry_points={

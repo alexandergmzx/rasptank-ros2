@@ -4,23 +4,25 @@
   <name>rasptank_sensors</name>
   <version>0.1.0</version>
   <description>
-    RaspTank sensor stack: custom MPU6050 IMU node (design in docstring, ~60
-    lines when written) and launch/config wrapping the upstream sllidar_ros2
-    driver plus the laser_filters occlusion mask. STUBS.
+    RaspTank sensor stack: MPU6050 IMU node on the I2C seam [implemented,
+    UNVERIFIED on hardware], the laser_filters occlusion chain
+    ([sim-predicted] mask until P1), and the sllidar_ros2 wrapper launch.
   </description>
   <maintainer email="alexander.gomez.contact@gmail.com">Alexander Gomez</maintainer>
   <license>MIT</license>
 
-  <!-- Declared ahead of implementation — imports of the designed nodes. -->
   <exec_depend>rclpy</exec_depend>
   <exec_depend>sensor_msgs</exec_depend>
-  <!-- python3-smbus2: rosdep key UNVERIFIED on Jazzy/noble — OI family, check at P0. -->
+  <exec_depend>std_msgs</exec_depend>
+  <!-- python3-smbus2: Pi profile only (the dev x86 profile runs the scripted
+       mock, SIMULATION=1); rosdep key UNVERIFIED on Jazzy/noble — check at P0. -->
   <exec_depend>python3-smbus2</exec_depend>
+  <!-- Promised in session 1 "joins as exec_depend when filtered_scan_launch
+       gains its node" — it now has one. Jazzy binary v2.0.9. -->
+  <exec_depend>laser_filters</exec_depend>
   <!-- sllidar_ros2 is NOT in rosdistro (research-log 2026-08-07): source-built
        into the Pi workspace, so it is deliberately NOT an exec_depend here —
        rosdep could never resolve it. The provisioning flow pins it instead. -->
-  <!-- laser_filters IS released for Jazzy (binary): joins as exec_depend when
-       filtered_scan_launch gains its node. -->
 
   <test_depend>python3-pytest</test_depend>
 
