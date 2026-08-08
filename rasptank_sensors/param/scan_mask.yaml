@@ -1,0 +1,25 @@
+# Occlusion mask for the front-mounted RPLIDAR C1 — PLACEHOLDER, NOT MEASURED.
+#
+# The C1 sits behind/among 3 small posts supporting the arm, plus the arm
+# itself when stowed down [observed]. Sector ANGLES AND RANGES HAVE NOT BEEN
+# MEASURED (OI-02). This file intentionally contains no numbers: a plausible
+# guessed sector would be silently wrong in exactly the way this fleet's
+# evidence standard exists to prevent.
+#
+# To fill it (research-plan P1):
+#   1. Robot static in a known room, arm stowed. Record a bag of <ns>/scan.
+#   2. Identify the post/arm sectors by angle and range (they are near-range,
+#      fixed-bearing returns present in every revolution).
+#   3. One laser_filters/LaserScanSectorFilter entry per occluder — the sector
+#      filter masks by angle AND range, so a post is removed without blinding
+#      the full bearing behind it (research-log 2026-08-07).
+#   4. Record the measured angles here with [measured] tags, quantify remaining
+#      usable FOV, and update docs/architecture.md §6.
+#
+# scan_to_scan_filter_chain:
+#   ros__parameters:
+#     filter1:
+#       name: post_1
+#       type: laser_filters/LaserScanSectorFilter
+#       params: { angle_min: TBD, angle_max: TBD, range_min: TBD, range_max: TBD }
+#     filter2: ...   # post_2, post_3, arm_stowed

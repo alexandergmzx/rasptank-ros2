@@ -1,0 +1,55 @@
+<?xml version="1.0"?>
+<!--
+  RaspTank Pro URDF — STUB. Frame chain only; every dimension below is an
+  [estimate] placeholder and says so. Replace each with a measured value and
+  change its tag — a frame with an [estimate] origin must not be trusted by the
+  scan matcher or the occlusion mask (docs/architecture.md OI-02, OI-10).
+
+  Frame chain (yahboomcar_multi convention — namespace prefix is applied by
+  robot_state_publisher's frame_prefix, NOT baked in here):
+
+    base_footprint
+      └─ base_link                     (chassis origin, track midline)
+           ├─ laser_frame              lidar at the FRONT. x/y/z + yaw
+           │                           [estimate] until measured against the
+           │                           chassis; the real pose is an input to
+           │                           the occlusion mask (P1).
+           ├─ imu_frame                MPU6050. Mount rigidity AND axis
+           │                           orientation UNVERIFIED — OI-01. Do not
+           │                           publish a static transform for this
+           │                           frame until the mount is inspected.
+           └─ arm_base_link            3-DOF arm root
+                └─ arm_shoulder_link   (servo 1)
+                     └─ arm_elbow_link (servo 2)
+                          └─ arm_wrist_link / gripper  (servo 3)
+
+  The arm is a MOVING lidar occluder when raised; mapping runs with the arm
+  stowed and arm motion interlocked (decision D-07, architecture.md §6).
+-->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="rasptank">
+
+  <link name="base_footprint"/>
+
+  <link name="base_link"/>
+  <joint name="base_footprint_joint" type="fixed">
+    <parent link="base_footprint"/>
+    <child link="base_link"/>
+    <!-- z = ride height, [estimate] -->
+    <origin xyz="0 0 0.05" rpy="0 0 0"/>
+  </joint>
+
+  <link name="laser_frame"/>
+  <joint name="laser_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="laser_frame"/>
+    <!-- ALL [estimate]: front-mounted C1; measure x, z and mounting yaw at P1 -->
+    <origin xyz="0.08 0 0.10" rpy="0 0 0"/>
+  </joint>
+
+  <!-- imu_frame joint deliberately ABSENT until OI-01 (mount rigidity + axis
+       orientation) is resolved. A wrong static IMU extrinsic is fused silently. -->
+
+  <!-- arm chain: joints deliberately ABSENT until servo zero-poses and link
+       lengths are measured; the arm is out of scope until after P4. -->
+
+</robot>

@@ -1,0 +1,30 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>rasptank_base</name>
+  <version>0.1.0</version>
+  <description>
+    Motor and arm bridges for the Adeept RaspTank Pro — the only writers to the
+    hardware. STUBS: node designs live in the module docstrings; no functional
+    code yet.
+  </description>
+  <maintainer email="alexander.gomez.contact@gmail.com">Alexander Gomez</maintainer>
+  <license>MIT</license>
+
+  <!-- Declared ahead of implementation: these are the imports of the node
+       designs in the module docstrings. The MicroROS lesson is manifests that
+       lie by omission; this one may only lie by ambition — prune on divergence. -->
+  <exec_depend>rclpy</exec_depend>
+  <exec_depend>geometry_msgs</exec_depend>
+  <exec_depend>sensor_msgs</exec_depend>
+  <exec_depend>std_srvs</exec_depend>
+  <!-- python3-smbus2: rosdep key UNVERIFIED on Jazzy/noble — check
+       `rosdep resolve python3-smbus2` during P0 before relying on it. -->
+  <exec_depend>python3-smbus2</exec_depend>
+
+  <test_depend>python3-pytest</test_depend>
+
+  <export>
+    <build_type>ament_python</build_type>
+  </export>
+</package>

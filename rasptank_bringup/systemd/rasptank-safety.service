@@ -1,0 +1,21 @@
+# rasptank-safety.service — the deadman, ALONE, in its own unit.
+# STUB: paths/user finalized by tools/provision_pi.py (gated on OI-06).
+#
+# Separate unit on purpose: the deadman's entire value is outliving everything
+# else (the MicroROS measurement: a SIGKILLed governor left the car driving
+# until the deadman — a separate process — stopped it in 762 ms). A unit that
+# dies with bringup would be a deadman that dies with its patient.
+[Unit]
+Description=RaspTank cmd_vel deadman (independent safety watchdog)
+After=network.target
+
+[Service]
+Type=simple
+User=rasptank
+# Environment=ROS_DOMAIN_ID=20
+ExecStart=/bin/sh -lc '. /opt/ros/jazzy/setup.sh && . /home/rasptank/rasptank_ws/install/setup.sh && exec ros2 run rasptank_safety cmd_vel_deadman'
+Restart=always
+RestartSec=1
+
+[Install]
+WantedBy=multi-user.target

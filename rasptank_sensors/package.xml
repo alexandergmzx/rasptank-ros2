@@ -1,0 +1,30 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>rasptank_sensors</name>
+  <version>0.1.0</version>
+  <description>
+    RaspTank sensor stack: custom MPU6050 IMU node (design in docstring, ~60
+    lines when written) and launch/config wrapping the upstream sllidar_ros2
+    driver plus the laser_filters occlusion mask. STUBS.
+  </description>
+  <maintainer email="alexander.gomez.contact@gmail.com">Alexander Gomez</maintainer>
+  <license>MIT</license>
+
+  <!-- Declared ahead of implementation — imports of the designed nodes. -->
+  <exec_depend>rclpy</exec_depend>
+  <exec_depend>sensor_msgs</exec_depend>
+  <!-- python3-smbus2: rosdep key UNVERIFIED on Jazzy/noble — OI family, check at P0. -->
+  <exec_depend>python3-smbus2</exec_depend>
+  <!-- sllidar_ros2 is NOT in rosdistro (research-log 2026-08-07): source-built
+       into the Pi workspace, so it is deliberately NOT an exec_depend here —
+       rosdep could never resolve it. The provisioning flow pins it instead. -->
+  <!-- laser_filters IS released for Jazzy (binary): joins as exec_depend when
+       filtered_scan_launch gains its node. -->
+
+  <test_depend>python3-pytest</test_depend>
+
+  <export>
+    <build_type>ament_python</build_type>
+  </export>
+</package>

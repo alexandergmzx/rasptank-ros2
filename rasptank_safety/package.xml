@@ -1,0 +1,27 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>rasptank_safety</name>
+  <version>0.1.0</version>
+  <description>
+    Port of the yahboomcar_safety governor + deadman PATTERN to the RaspTank.
+    Runs entirely ON THE PI: no safety function depends on the WiFi link
+    (decision D-02). STUBS — designs and required changes in the module
+    docstrings.
+  </description>
+  <maintainer email="alexander.gomez.contact@gmail.com">Alexander Gomez</maintainer>
+  <license>MIT</license>
+
+  <!-- Same dependency surface as yahboomcar_safety (which is genuinely this
+       hardware-agnostic — the reuse audit confirmed it): -->
+  <exec_depend>rclpy</exec_depend>
+  <exec_depend>geometry_msgs</exec_depend>
+  <exec_depend>sensor_msgs</exec_depend>
+  <exec_depend>std_msgs</exec_depend>
+
+  <test_depend>python3-pytest</test_depend>
+
+  <export>
+    <build_type>ament_python</build_type>
+  </export>
+</package>
