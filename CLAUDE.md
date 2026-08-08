@@ -4,12 +4,24 @@ Adeept RaspTank Pro — ROS 2 Jazzy packages for robot2 of the two-robot fleet.
 System-level design lives in the fleet repo: `robot-fleet/docs/architecture.md`
 (decisions D-nn, open items OI-nn). This file is the robot's hard truth.
 
-**State (since session 2): `rasptank_safety` and `rasptank_sim` are
-FUNCTIONAL and gated in simulation; the hardware-touching packages
-(`rasptank_base`, `rasptank_sensors` drivers, provisioning) remain STUBS —
-they need the robot, and OI-06 gates the Pi.** Every number below is tagged
-`[measured]`, `[vendor claim]`, or `[estimate]`; a number without provenance
-is a bug. Simulation numbers validate the STACK, never the robot.
+**State (since session 6): everything is WRITTEN. Safety, sim and twin are
+functional and gated; the hardware-touching code — motor path, IMU driver,
+bringup, provisioning — is implemented against mockable seams and tagged
+`[implemented, UNVERIFIED on hardware]`; only `arm_bridge` remains a stub
+(post-P4). OI-06 still gates the Pi; hardware day is now a VERIFICATION
+checklist (the assumptions table below), not an implementation session.**
+
+Tag legend (a number without provenance is a bug):
+
+| tag | meaning |
+|---|---|
+| `[measured]` | earned by an instrument, on this fleet's hardware or sim, and says which |
+| `[sim-predicted]` | measured in simulation as a PREDICTION of hardware; never closes an OI |
+| `[vendor claim]` / `[vendor source]` | their product page / their code (cited file:line) |
+| `[estimate]` | ours, unearned, awaiting a measurement phase |
+| `[implemented, UNVERIFIED on hardware]` | code exists, tested on mocks/sim; makes NO hardware claim. **Never conflate with `[measured]`** — it must stay visually distinct in every table it appears in |
+
+Simulation numbers validate the STACK, never the robot.
 
 ## Hard constraints
 
@@ -38,6 +50,26 @@ is a bug. Simulation numbers validate the STACK, never the robot.
   `Adeept_RaspTankPro`): motors 4/17/26/21/27/18 · line tracker 19/16/20 ·
   switches 5/6/13 · I2C 2/3 · UART 14/15. Freed and out of scope: 12 (WS2812
   disconnected), 11/8 (ultrasonic disconnected).
+- **Motor pin ROLES — resolved session 6** (OI-11 motor half), all
+  [vendor source, unverified on hardware], from `server/move.py`:
+
+  | role | BCM | cite |
+  |---|---|---|
+  | RIGHT track = vendor "Motor A": EN, software PWM 1 kHz | 4 | move.py:14,56,80 |
+  | RIGHT IN1 / IN2 | 26 / 21 | move.py:17,18 |
+  | LEFT track = vendor "Motor B": EN, software PWM 1 kHz | 17 | move.py:15,57,62 |
+  | LEFT IN1 / IN2 | 27 / 18 | move.py:19,20 |
+
+  The scaffold's GPIO-vs-PCA9685 ambiguity is SETTLED: drive motors are pure
+  RPi.GPIO H-bridge; the **PCA9685 @0x40 is servo-only** (servo.py:22,
+  RPIservo.py:18 — no motor touches it). Direction: the vendor's own
+  constants are contradictory (`left_forward=1` is consumed by a
+  `Dir_backward==1` comparison, move.py:25,68), so pin states were resolved
+  by tracing `move('forward')` end to end: **forward = IN1 HIGH + IN2 LOW on
+  BOTH motors**. That is source-truth about the vendor CODE, not about the
+  chassis — signs stay [provisional] until P0's tracks-free bench check
+  (`motor_hw.py` `forward_pins` + `drive.py` `invert_*` flip without code
+  changes). OI-11's arm half (PCA9685 channel map) stays OPEN.
 - **The below-scan-plane blind zone is ACCEPTED** (decision D-08). The
   ultrasonic sensor was the only below-plane sensor and it is disconnected.
   Nothing shorter than the scan plane is visible to the governor. Operating
@@ -50,23 +82,27 @@ is a bug. Simulation numbers validate the STACK, never the robot.
   resolved, no static `imu_frame` transform is published and nothing fuses
   IMU data.
 - **The lidar's view is occluded by 3 arm-support posts + the stowed arm**
-  [observed]. **Sector angles are NOT MEASURED** (OI-02);
-  `rasptank_sensors/param/scan_mask.yaml` is deliberately empty of numbers
-  until the P1 static-bag measurement. The arm is a moving occluder when
-  raised: arm motion is INTERLOCKED during mapping (D-07), not masked.
+  [observed]. **Sector angles are still NOT MEASURED on hardware** (OI-02
+  OPEN); since session 6 `rasptank_sensors/param/scan_mask.yaml` carries
+  G3's `[sim-predicted]` sectors (46.9° masked → usable FOV 313.1°), the
+  laser_filters chain runs on them in BOTH sim backends, and the in-file
+  procedure says how P1's `[bag-measured]` numbers replace them. The arm is
+  a moving occluder when raised: arm motion is INTERLOCKED during mapping
+  (D-07, confirmed with G4 numbers), not masked.
 - **Namespacing**: this robot is `robot2` in the existing yahboomcar_multi
   scheme — namespace as a launch arg, frames `robot2/<frame>`, `map`
   unprefixed. No parallel scheme.
 
-## Topic contract (planned — nothing publishes yet)
+## Topic contract (implemented; sim-exercised — hardware rates land at P0)
 
 Onboard (Pi), namespace `robot2`:
 
 | Direction | Topic | Type | Rate | QoS |
 |---|---|---|---|---|
 | pub | `robot2/scan` | `sensor_msgs/LaserScan` | ~10 Hz [vendor claim, MEASURE at P0] | BEST_EFFORT |
-| pub | `robot2/scan_filtered` | `sensor_msgs/LaserScan` | = scan | BEST_EFFORT |
-| pub | `robot2/imu` | `sensor_msgs/Imu` | 50–100 Hz [design target] | BEST_EFFORT |
+| pub | `robot2/scan_filtered` | `sensor_msgs/LaserScan` | = scan | RELIABLE — AMENDED, see below |
+| pub | `robot2/imu` | `sensor_msgs/Imu` | 50–100 Hz [design target]; 76.9 Hz is the divider's default [implemented, UNVERIFIED on hardware] | BEST_EFFORT |
+| pub | `robot2/imu/health` | `std_msgs/Float32MultiArray` | 1 Hz | RELIABLE — [count, bus_errors, var gx/gy/gz]: the dead-gyro tell |
 | sub | `robot2/cmd_vel_raw` | `geometry_msgs/Twist` | ≤20 Hz | RELIABLE |
 | local | `robot2/cmd_vel` | `geometry_msgs/Twist` | 20 Hz [estimate] | RELIABLE — governor→deadman→motor_bridge, does not need to cross the link |
 
@@ -75,6 +111,15 @@ Ground-station side (scan matcher `robot2/odom_laser`, EKF, TF): fleet repo,
 
 The MicroROS BEST_EFFORT trap applies fleet-wide: a RELIABLE subscriber on a
 BEST_EFFORT sensor topic silently receives nothing.
+
+**Amendment (session 6) [measured 2026-08-08 in sim]**: `scan_filtered` is
+published RELIABLE — laser_filters' `scan_to_scan_filter_chain` publishes
+RELIABLE and exposes no QoS override on its data topics. Accepted rather
+than shimmed: a RELIABLE *publisher* serves subscribers of either
+reliability, so the starvation trap cannot arise in this direction, and the
+same binary will behave the same on the Pi. `check_rasptank_contract.py`
+encodes the amended expectation (and still fails on MIXED reliabilities —
+two publishers disagreeing on one live topic).
 
 ## Isaac twin (session 5)
 
@@ -90,7 +135,14 @@ contact physics under the SAME seam as rasptank_sim. Gates G1–G5 all passed
 Rebuild the asset after URDF changes (xacro → urdf_to_usd → arena builder;
 usd/ is gitignored, built artifacts only). The twin's scan reaches consumers
 through `twin_scan_conditioner` — Isaac FlatScan quirks (N−1 beams, −1.0
-no-returns) are normalized there, never worked around downstream.
+no-returns) are normalized there, never worked around downstream. Since
+session 6 the conditioner NORMALIZES ONLY (`out_topic:=scan_conditioned`);
+masking is the laser_filters chain's job in both backends:
+
+    2d:    fake_rasptank scan (raw, sectors mirrored from scan_mask.yaml)
+              → laser_filters chain → scan_filtered
+    isaac: twin scan (real geometry self-hits)
+              → conditioner → scan_conditioned → laser_filters chain → scan_filtered
 
 ## Quickstart — simulation (works today; no hardware)
 
@@ -103,30 +155,69 @@ ros2 launch fleet_bringup robot2_sim_bringup_launch.py     # fake robot + REAL s
 
 ```bash test:auto
 ./tools/check_rasptank_contract.py          # rates/QoS/frames vs the contract table
+./tools/check_mask_active.py                # occlusion mask demonstrably active
 ./tools/test_failsafe.py --domain 69        # deadman verdict suite, isolated domain
 ```
 
 Measured in sim 2026-08-07: contract PASS (scan 10.0 Hz, imu 97.8 Hz,
 BEST_EFFORT); failsafe verdict-class parity with the Yahboom suite MATCH
-(latched runaway without deadman; 420–490 ms stops with it). Full tables:
-fleet repo, `docs/research-plan.md`.
+(latched runaway without deadman; 420–490 ms stops with it). Measured
+2026-08-08 (session 6, occlusion pipeline live): mask-active PASS in BOTH
+backends — raw self-hit evidence in all 4 sectors (2d: 24.0/24.0/10.0/9.0
+beams/rev; isaac: 23.6/24.0/9.6/8.5), **zero survivors** after the chain,
+usable FOV 313.1° [sim-predicted]; matcher on `scan_filtered` at 10.0 Hz
+(2d, matched 99/99) / 10.8 Hz (isaac); isaac SLAM map 202×203 @ 2 cm.
+Full tables: fleet repo, `docs/research-plan.md`.
 
-## Quickstart (bench — once P0 lands; today these are the intended commands)
+## Quickstart (bench — [implemented, UNVERIFIED on hardware]; P0 verifies)
 
 ```bash test:hardware
 # On the Pi (needs the physical robot; brings up sensors + safety, motors gated)
 ros2 launch rasptank_bringup onboard_launch.py
+# Per-subsystem isolation for the bench: lidar:=false imu:=false motors:=false
 ```
 
 ```bash test:hardware
 # Ground station: check the link and the contract (needs the robot on the domain)
 ros2 topic hz /robot2/scan          # expect ~10 Hz — record the real figure
-ros2 topic hz /robot2/imu           # expect 50–100 Hz
+ros2 topic hz /robot2/imu           # expect 76.9 Hz (the divider default)
 ```
 
-Provisioning (blank SD → fleet-ready): `tools/provision_pi.py` — currently a
-design stub **gated on OI-06** (Ubuntu 24.04 on the Zero 2W has conflicting
-field reports; the flash-and-boot test decides the path).
+Dev x86 profile: `SIMULATION=1` runs both drivers against their mocks
+(scripted MPU6050 / recording motor backend) — the seam is the deliverable;
+hardware day swaps backends, not code. NOTE: the sim sessions
+(`rasptank_sim`/`rasptank_twin`) do NOT run these driver nodes at all — they
+replace the whole hardware layer at the topic seam; `SIMULATION=1` exists
+for driver-level dev and the test suites only.
+
+Provisioning (blank SD → fleet-ready): `tools/provision_pi.py` —
+implemented with `--dry-run`, diff-before-write, read-back verify, and a
+fake-target self-test suite (`rasptank_bringup/test/test_provision_pi.py`).
+**The flash phase stays gated on OI-06** (conflicting Zero 2W boot reports;
+the flash-and-boot measurement decides the image) — the tool refuses to
+pick an image and says why.
+
+## Hardware assumptions — the P0 bench runbook seed
+
+Everything the drivers embed that only the robot can verify. Each row is
+[implemented, UNVERIFIED on hardware] until its check runs; the check column
+is the bench runbook.
+
+| # | Assumption (tag) | Embedded in | P0 verification |
+|---|---|---|---|
+| A1 | Motor pins EN 4/17, IN 26/21/27/18, BCM [vendor source] | `motor_hw.py` | tracks-free: each track spins when commanded alone |
+| A2 | Forward = IN1 HIGH + IN2 LOW, both motors [vendor source trace] | `motor_hw.py forward_pins='in1'` | tracks-free: +x cmd rolls both tracks forward; else flip `forward_pins`/`invert_*` params |
+| A3 | +wz (REP-103 CCW) = right track faster [provisional] | `drive.py mix()` | tracks-free: +wz spins right forward / left back |
+| A4 | Software PWM @ 1 kHz drives the HAT acceptably [vendor source — their demo uses it] | `motor_hw.py PWM_HZ` | bench listen: no stall/whine pathology at low duty |
+| A5 | H-bridge latch on driver SIGKILL — UNKNOWN, stays an OI | watchdog+deadman layers assume worst | kill -9 motor_bridge mid-command; watch tracks, time the deadman stop |
+| A6 | MPU6050 @0x68 bus 1, WHO_AM_I=0x68 [kit docs; mpu6050Test.py:6] | `mpu6050.py` | `i2cdetect -y 1`; node starts and logs identity |
+| A7 | ±250 dps / ±2 g scale factors [vendor datasheet] | `mpu6050.py` scales | hand-rotation witness vs C1 scan rotation (sensor_health pattern) |
+| A8 | 50–100 Hz achievable over Pi Zero 2W I2C at DLPF 0x03 [estimate] | `mpu6050_node` timer | `ros2 topic hz /robot2/imu` from the GS, recorded |
+| A9 | 5 s stationary bias capture, motion_std_max 0.02 rad/s [estimate] | `mpu6050_node` params | 5-session bias repeatability σ (research-plan P0) |
+| A10 | rosdep keys `python3-smbus2`, `python3-rpi.gpio` resolve on noble/arm64 [assumed] | both package.xml | `rosdep resolve` during provisioning |
+| A11 | sllidar_ros2 builds on Jazzy/arm64; C1 @460800 on /dev/ttyAMA0 (OI-09) | `lidar_launch.py`, provision src phase | P0: build, then `ros2 topic hz /robot2/scan` |
+| A12 | laser_filters sector filter behaves on Pi/arm64 as measured on x86 [measured x86 sim only] | `scan_mask.yaml` + chain launch | `check_mask_active.py` against the real lidar (P1 bag) |
+| A13 | Unit paths `/home/rasptank/rasptank_ws`, fleet domain 20 (D-09) | `systemd/*.service` | first boot: both units active; kill bringup — deadman survives |
 
 ## Style rules for this repo
 
