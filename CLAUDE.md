@@ -159,6 +159,13 @@ ros2 launch fleet_bringup robot2_sim_bringup_launch.py     # fake robot + REAL s
 ./tools/test_failsafe.py --domain 69        # deadman verdict suite, isolated domain
 ```
 
+```bash test:skip
+# P6 preview (sim-only; floor rule: not before P2 numbers exist). Requires
+# the sim bringup above; Nav2's cmd_vel is remapped into the GOVERNED pipe.
+ros2 launch fleet_bringup robot2_nav_sim_launch.py
+./tools/test_nav_governed.py    # goal via governor + mid-path override proof
+```
+
 Measured in sim 2026-08-07: contract PASS (scan 10.0 Hz, imu 97.8 Hz,
 BEST_EFFORT); failsafe verdict-class parity with the Yahboom suite MATCH
 (latched runaway without deadman; 420–490 ms stops with it). Measured
