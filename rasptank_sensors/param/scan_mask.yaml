@@ -1,25 +1,68 @@
-# Occlusion mask for the front-mounted RPLIDAR C1 — PLACEHOLDER, NOT MEASURED.
+# Occlusion mask for the front-mounted RPLIDAR C1 — [sim-predicted], NOT MEASURED.
 #
-# The C1 sits behind/among 3 small posts supporting the arm, plus the arm
-# itself when stowed down [observed]. Sector ANGLES AND RANGES HAVE NOT BEEN
-# MEASURED (OI-02). This file intentionally contains no numbers: a plausible
-# guessed sector would be silently wrong in exactly the way this fleet's
-# evidence standard exists to prevent.
+# Source: G3 (Isaac twin, static robot, empty arena, 2026-08-08) via
+# tools/check_twin_occlusion.py; table in fleet architecture.md §9b. These
+# numbers come from the twin's [estimate]-dimensioned post/arm geometry, so
+# they inherit that estimate. OI-02 stays OPEN until P1.
 #
-# To fill it (research-plan P1):
+# REPLACEMENT PROCEDURE (P1, retires OI-02):
 #   1. Robot static in a known room, arm stowed. Record a bag of <ns>/scan.
-#   2. Identify the post/arm sectors by angle and range (they are near-range,
-#      fixed-bearing returns present in every revolution).
-#   3. One laser_filters/LaserScanSectorFilter entry per occluder — the sector
-#      filter masks by angle AND range, so a post is removed without blinding
-#      the full bearing behind it (research-log 2026-08-07).
-#   4. Record the measured angles here with [measured] tags, quantify remaining
-#      usable FOV, and update docs/architecture.md §6.
+#   2. tools/check_twin_occlusion.py --topic <bag scan>  -> [bag-measured]
+#      sector table (same instrument as G3 — three-way check: sim-predicted
+#      vs bag-measured vs this file).
+#   3. Replace every angle/range below with the [bag-measured] values, retag
+#      each entry, update architecture.md §6 + §9b, close OI-02.
 #
-# scan_to_scan_filter_chain:
-#   ros__parameters:
-#     filter1:
-#       name: post_1
-#       type: laser_filters/LaserScanSectorFilter
-#       params: { angle_min: TBD, angle_max: TBD, range_min: TBD, range_max: TBD }
-#     filter2: ...   # post_2, post_3, arm_stowed
+# Sector semantics: LaserScanSectorFilter removes returns inside the angular
+# span AND the range window — a post is masked without blinding the full
+# bearing behind it (research-log 2026-08-07). range_max 0.30 m is the
+# self-hit criterion the G3 instrument used (posts/arm sit within ~0.17 m of
+# the lidar axis [twin geometry, estimate]; nothing legitimate is that close).
+#
+# The G3 "unexplained single beam at ≈0.0°" is deliberately NOT masked: it is
+# [sim artifact, untriaged], and masking straight-ahead on an untriaged
+# artifact would put a hole in the governor's forward sector.
+#
+# Angles: radians (laser_filters API), sensor frame; degrees in comments.
+/**:
+  ros__parameters:
+    filter1:
+      name: arm_stowed_port
+      type: laser_filters/LaserScanSectorFilter
+      params:
+        angle_min: 2.8274      # 162.0 deg  [sim-predicted]
+        angle_max: 3.1171      # 178.6 deg  [sim-predicted]
+        range_min: 0.0
+        range_max: 0.30        # m [sim-predicted self-hit criterion]
+        clear_inside: true
+        invert: false
+    filter2:
+      name: arm_stowed_starboard    # the stowed arm crosses the +/-180 seam
+      type: laser_filters/LaserScanSectorFilter
+      params:
+        angle_min: -3.1416     # -180.0 deg [sim-predicted]
+        angle_max: -2.8519     # -163.4 deg [sim-predicted]
+        range_min: 0.0
+        range_max: 0.30
+        clear_inside: true
+        invert: false
+    filter3:
+      name: post_aft_left
+      type: laser_filters/LaserScanSectorFilter
+      params:
+        angle_min: 2.2864      # 131.0 deg  [sim-predicted]
+        angle_max: 2.4121      # 138.2 deg  [sim-predicted]
+        range_min: 0.0
+        range_max: 0.30
+        clear_inside: true
+        invert: false
+    filter4:
+      name: post_aft_right
+      type: laser_filters/LaserScanSectorFilter
+      params:
+        angle_min: -2.4260     # -139.0 deg [sim-predicted]
+        angle_max: -2.3126     # -132.5 deg [sim-predicted]
+        range_min: 0.0
+        range_max: 0.30
+        clear_inside: true
+        invert: false

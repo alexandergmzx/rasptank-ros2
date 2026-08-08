@@ -85,8 +85,14 @@ class FakeRasptank(Node):
         self.declare_parameter('max_speed', MOTOR_MAX_SPEED)
         self.declare_parameter('max_yaw', MOTOR_MAX_YAW)
         # --- occlusion: flat [start_deg, end_deg, range_m] triples.
-        # DEFAULT EMPTY — OI-02 unmeasured; mirror scan_mask.yaml when P1 fills it.
+        # DEFAULT EMPTY — OI-02 unmeasured. Since session 6 the GS sim launch
+        # mirrors scan_mask.yaml's [sim-predicted] G3 sectors in here so the
+        # RAW scan shows the self-hits the real C1 will see; P1's numbers
+        # replace them the same way.
         self.declare_parameter('occlusion_sectors', [0.0])  # sentinel, see below
+        # False when the REAL laser_filters chain runs against this sim's raw
+        # scan (the Track-C seam): two writers on scan_filtered would race.
+        self.declare_parameter('publish_scan_filtered', True)
         self.declare_parameter('start_x', 0.0)
         self.declare_parameter('start_y', 0.0)
         self.declare_parameter('start_yaw', 0.0)
@@ -132,8 +138,10 @@ class FakeRasptank(Node):
         self.create_subscription(Twist, 'cmd_vel', self._on_cmd, 10)
         self.pub_scan = self.create_publisher(LaserScan, 'scan',
                                               qos_profile_sensor_data)
-        self.pub_scan_f = self.create_publisher(LaserScan, 'scan_filtered',
-                                                qos_profile_sensor_data)
+        self.pub_scan_f = None
+        if g('publish_scan_filtered'):
+            self.pub_scan_f = self.create_publisher(LaserScan, 'scan_filtered',
+                                                    qos_profile_sensor_data)
         self.pub_imu = self.create_publisher(Imu, 'imu', qos_profile_sensor_data)
         self.pub_truth = None
         if g('publish_ground_truth'):
@@ -198,9 +206,10 @@ class FakeRasptank(Node):
             finite = np.isfinite(ranges)
             ranges[finite] += self.rng.normal(0.0, self.scan_noise, finite.sum())
         raw = apply_occluders(ranges, self.sectors, 'raw')
-        filt = apply_occluders(ranges, self.sectors, 'filtered')
         self.pub_scan.publish(self._scan_msg(raw))
-        self.pub_scan_f.publish(self._scan_msg(filt))
+        if self.pub_scan_f is not None:
+            filt = apply_occluders(ranges, self.sectors, 'filtered')
+            self.pub_scan_f.publish(self._scan_msg(filt))
 
     def _tick_imu(self):
         m = Imu()

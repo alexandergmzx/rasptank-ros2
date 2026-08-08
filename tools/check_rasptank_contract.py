@@ -8,9 +8,16 @@ External-subscriber pattern ported from MicroROS check_isaac_contract.py: the
 publisher's own logs print intentions; only an independent subscriber measures
 the real rates. Checks against architecture.md §4:
 
-  * robot2/scan, robot2/scan_filtered, robot2/imu present, BEST_EFFORT,
-    frame_ids carrying the robot2/ prefix, rates within tolerance of the
-    declared figures
+  * robot2/scan, robot2/scan_filtered, robot2/imu present, frame_ids
+    carrying the robot2/ prefix, rates within tolerance of the declared
+    figures
+  * QoS: scan + imu BEST_EFFORT (sensor topics). scan_filtered is RELIABLE
+    — CONTRACT AMENDED [measured 2026-08-08 in sim]: laser_filters'
+    scan_to_scan_filter_chain publishes RELIABLE and exposes no QoS
+    override for its data topics; a RELIABLE PUBLISHER is compatible with
+    subscribers of either reliability, so the starvation trap (BEST_EFFORT
+    pub + RELIABLE sub) cannot arise in this direction. The amendment is
+    recorded in the CLAUDE.md contract table and architecture.md §4.
   * NO odometry topic published from the robot side (D-05: no encoders).
     robot2/odom_laser is the GROUND STATION matcher's output and is exempt;
     robot2/sim/ground_truth is the simulator's debug channel and is exempt
@@ -97,7 +104,14 @@ def main():
         infos = node.get_publishers_info_by_topic(topic)
         rel = {i.qos_profile.reliability for i in infos}
         report[topic]['reliability'] = [r.name for r in rel]
-        if ReliabilityPolicy.BEST_EFFORT not in rel:
+        if topic == f'{NS}/scan_filtered':
+            # Amended row (see module docstring): the laser_filters chain is
+            # a RELIABLE publisher [measured]. Either policy is acceptable
+            # here (fake_rasptank standalone stays BEST_EFFORT); what is NOT
+            # acceptable is two publishers disagreeing on one live topic.
+            if len(rel) > 1:
+                failures.append(f'{topic}: MIXED publisher reliabilities {rel}')
+        elif ReliabilityPolicy.BEST_EFFORT not in rel:
             failures.append(f'{topic}: publisher is not BEST_EFFORT ({rel})')
 
     # D-05: nothing on the robot side may publish odometry.

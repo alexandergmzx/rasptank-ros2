@@ -16,11 +16,14 @@ WHY THIS EXISTS (G2 findings, 2026-08-08, both [measured]):
     range_min guard), but any consumer filtering on isfinite() alone would
     ingest garbage. Normalized to +inf here.
 
-ARCHITECTURAL HONESTY: on the real robot2, scan_filtered is produced by the
-Pi's laser_filters chain sitting between driver and consumers — this node
-occupies the SAME seam for the Isaac backend, and will carry the OI-02
-sector mask when P1 fills it. The 2D backend keeps publishing its own
-scan_filtered (its sectors parameter is the mask model there).
+ARCHITECTURAL HONESTY, revised in session 6: this node NORMALIZES ONLY. The
+sector mask lives in exactly one place — the laser_filters chain reading
+scan_mask.yaml ([sim-predicted] since G3; [bag-measured] at P1) — and that
+chain now runs in BOTH backends via fleet_bringup's robot2 sim launch. There
+the conditioner is interposed upstream (out_topic:=scan_conditioned) and the
+chain consumes its output, because Karto-breaking metadata must be fixed
+BEFORE the mask, not after. The out_topic default stays 'scan_filtered' so a
+standalone conditioner (no chain running) still satisfies the contract.
 """
 import math
 
@@ -33,15 +36,19 @@ from sensor_msgs.msg import LaserScan
 class TwinScanConditioner(Node):
     def __init__(self):
         super().__init__('twin_scan_conditioner')
-        self.pub = self.create_publisher(LaserScan, 'scan_filtered',
+        self.declare_parameter('out_topic', 'scan_filtered')
+        out = self.get_parameter('out_topic').value
+        self.pub = self.create_publisher(LaserScan, out,
                                          qos_profile_sensor_data)
         self.create_subscription(LaserScan, 'scan', self._on_scan,
                                  qos_profile_sensor_data)
         self._warned = False
         self.get_logger().info(
-            'twin scan conditioner up: -1.0 no-returns -> +inf, angle_max '
-            'recomputed from beam count (Isaac FlatScan emits N-1 beams with '
-            'N-beam metadata [measured 2026-08-08]). Mask hook awaits OI-02.')
+            f'twin scan conditioner up -> {self.resolve_topic_name(out)}: '
+            f'-1.0 no-returns -> +inf, angle_max recomputed from beam count '
+            f'(Isaac FlatScan emits N-1 beams with N-beam metadata [measured '
+            f'2026-08-08]). Masking is the laser_filters chain\'s job, not '
+            f'mine (scan_mask.yaml, single source).')
 
     def _on_scan(self, msg: LaserScan):
         out = LaserScan()
