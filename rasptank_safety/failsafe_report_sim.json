@@ -1,0 +1,39 @@
+{
+  "generated": "2026-08-07T19:11:01",
+  "environment": "SIMULATION (fake_rasptank; latching motor layer modelled)",
+  "witness": "/robot2/sim/ground_truth @ 100 Hz \u2014 no odometry exists (D-05)",
+  "results": [
+    {
+      "case": "control: publisher ceases, no deadman",
+      "deadman_active": false,
+      "governor_active": false,
+      "motor_layer_watchdog": "none (modelled, conservative \u2014 P0 measures)",
+      "verdict": "STILL DRIVING",
+      "as_expected": true
+    },
+    {
+      "case": "case 1: publisher ceases, deadman up",
+      "deadman_active": true,
+      "governor_active": false,
+      "motor_layer_watchdog": "none (modelled, conservative \u2014 P0 measures)",
+      "verdict": "STOPPED",
+      "bracket_ms": [
+        420,
+        430
+      ],
+      "as_expected": true
+    },
+    {
+      "case": "case 2: governor SIGKILLed, deadman up",
+      "deadman_active": true,
+      "governor_active": true,
+      "motor_layer_watchdog": "none (modelled, conservative \u2014 P0 measures)",
+      "verdict": "STOPPED",
+      "bracket_ms": [
+        480,
+        490
+      ],
+      "as_expected": true
+    }
+  ]
+}

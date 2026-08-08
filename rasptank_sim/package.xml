@@ -1,0 +1,29 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>rasptank_sim</name>
+  <version>0.1.0</version>
+  <description>
+    Contract-replacement simulator for the RaspTank: stands in for the Pi's
+    hardware layer (C1-shaped scan + filtered scan, MPU6050-shaped IMU,
+    latching motor layer, NO odometry — the robot has none) so the real
+    safety nodes and ground-station stack run against it unmodified.
+    Pattern ported from yahboomcar_sim.
+  </description>
+  <maintainer email="alexander.gomez.contact@gmail.com">Alexander Gomez</maintainer>
+  <license>MIT</license>
+
+  <exec_depend>rclpy</exec_depend>
+  <exec_depend>sensor_msgs</exec_depend>
+  <exec_depend>geometry_msgs</exec_depend>
+  <exec_depend>nav_msgs</exec_depend>
+  <exec_depend>python3-numpy</exec_depend>
+  <exec_depend>launch</exec_depend>
+  <exec_depend>launch_ros</exec_depend>
+
+  <test_depend>python3-pytest</test_depend>
+
+  <export>
+    <build_type>ament_python</build_type>
+  </export>
+</package>
