@@ -79,19 +79,30 @@ def find_rest(samples, t_ref, timeout):
 class Harness:
     """One isolated graph: fake robot [+ governor] [+ deadman] + a monitor."""
 
-    def __init__(self, domain, with_governor, with_deadman):
+    def __init__(self, domain, with_governor, with_deadman, attach=False):
         import rclpy
         from nav_msgs.msg import Odometry
         self.rclpy = rclpy
         env = dict(os.environ, ROS_DOMAIN_ID=str(domain))
         self.procs = {}
-        self.procs['fake'] = spawn(
-            ['ros2', 'run', 'rasptank_sim', 'fake_rasptank',
-             '--ros-args', '-r', f'__ns:={NS}'], env)
+        if not attach:
+            self.procs['fake'] = spawn(
+                ['ros2', 'run', 'rasptank_sim', 'fake_rasptank',
+                 '--ros-args', '-r', f'__ns:={NS}'], env)
+        # attach=True (G2, Isaac twin): the robot is ALREADY on the domain —
+        # the twin runner publishes the same seam; spawn only safety nodes.
         if with_governor:
             self.procs['governor'] = spawn(
                 ['ros2', 'run', 'rasptank_safety', 'cmd_vel_governor',
                  '--ros-args', '-r', f'__ns:={NS}'], env)
+            if attach:
+                # The governor eats scan_filtered; on the twin that topic
+                # comes from the conditioner, which the harness must supply
+                # when the full stack is down (the governor correctly fails
+                # closed without it — measured: case 2 'never started moving').
+                self.procs['conditioner'] = spawn(
+                    ['ros2', 'run', 'rasptank_twin', 'twin_scan_conditioner',
+                     '--ros-args', '-r', f'__ns:={NS}'], env)
         if with_deadman:
             self.procs['deadman'] = spawn(
                 ['ros2', 'run', 'rasptank_safety', 'cmd_vel_deadman',
@@ -140,8 +151,8 @@ class Harness:
 
 
 def run_case(name, domain, with_governor, with_deadman, kill_target,
-             speed, stop_timeout, expect_stop, direct):
-    h = Harness(domain, with_governor, with_deadman)
+             speed, stop_timeout, expect_stop, direct, attach=False):
+    h = Harness(domain, with_governor, with_deadman, attach=attach)
     result = {'case': name, 'deadman_active': with_deadman,
               'governor_active': with_governor,
               'motor_layer_watchdog': 'none (modelled, conservative — P0 measures)'}
@@ -178,6 +189,9 @@ def main():
     ap.add_argument('--stop-timeout', type=float, default=3.0)
     ap.add_argument('--domain', type=int, default=69)
     ap.add_argument('--negative-test', action='store_true')
+    ap.add_argument('--attach', action='store_true',
+                    help='robot already on the domain (Isaac twin, G2): do not '
+                         'spawn fake_rasptank, do not require a free domain')
     args = ap.parse_args()
 
     # Refuse a busy domain: this tool spawns and SIGKILLs processes.
@@ -187,7 +201,7 @@ def main():
     probe = subprocess.run(
         ['ros2', 'node', 'list', '--no-daemon'], capture_output=True, text=True,
         env=dict(os.environ, ROS_DOMAIN_ID=str(args.domain)), timeout=30)
-    if probe.stdout.strip():
+    if probe.stdout.strip() and not args.attach:
         print(f'domain {args.domain} is busy: {probe.stdout.split()}; refusing')
         return 2
 
@@ -216,7 +230,8 @@ def main():
     for name, gov, dead, kill, expect, direct in cases:
         print(f'--- {name}')
         r = run_case(name, args.domain, gov, dead, kill,
-                     args.speed, args.stop_timeout, expect, direct)
+                     args.speed, args.stop_timeout, expect, direct,
+                     attach=args.attach)
         print(f'    {r["verdict"]}'
               + (f' in {r["bracket_ms"]} ms' if 'bracket_ms' in r else '')
               + ('  [as expected]' if r.get('as_expected') else '  [UNEXPECTED]'))

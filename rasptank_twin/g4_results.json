@@ -1,0 +1,30 @@
+[
+  {
+    "label": "stowed",
+    "seconds": 90.2,
+    "matcher_msgs": 938,
+    "matcher_hz": 10.4,
+    "cov_mean_xx_yy_yawyaw": [
+      2.874e-05,
+      2.634e-05,
+      0.0001
+    ],
+    "disp_err_5s_median_m": 0.02969269082023082,
+    "disp_err_5s_p95_m": 0.06317603354291439,
+    "windows": 17
+  },
+  {
+    "label": "sweeping",
+    "seconds": 90.1,
+    "matcher_msgs": 955,
+    "matcher_hz": 10.59,
+    "cov_mean_xx_yy_yawyaw": [
+      3.343e-05,
+      2.867e-05,
+      0.0001
+    ],
+    "disp_err_5s_median_m": 0.0495996334005418,
+    "disp_err_5s_p95_m": 0.07578960328683869,
+    "windows": 17
+  }
+]

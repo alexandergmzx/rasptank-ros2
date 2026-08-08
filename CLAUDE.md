@@ -76,6 +76,22 @@ Ground-station side (scan matcher `robot2/odom_laser`, EKF, TF): fleet repo,
 The MicroROS BEST_EFFORT trap applies fleet-wide: a RELIABLE subscriber on a
 BEST_EFFORT sensor topic silently receives nothing.
 
+## Isaac twin (session 5)
+
+`rasptank_twin` + `tools/{build_rasptank_arena,rasptank_twin_runner}.py`:
+contact physics under the SAME seam as rasptank_sim. Gates G1–G5 all passed
+[measured 2026-08-08]; tables in the fleet architecture §9b. Lifecycle:
+
+```bash test:skip
+../yahboomcar-ros2/tools/simctl start --robot robot2 --backend isaac --domain 67
+../yahboomcar-ros2/tools/simctl stop --domain 67
+```
+
+Rebuild the asset after URDF changes (xacro → urdf_to_usd → arena builder;
+usd/ is gitignored, built artifacts only). The twin's scan reaches consumers
+through `twin_scan_conditioner` — Isaac FlatScan quirks (N−1 beams, −1.0
+no-returns) are normalized there, never worked around downstream.
+
 ## Quickstart — simulation (works today; no hardware)
 
 ```bash test:lifecycle
