@@ -225,7 +225,7 @@ is the bench runbook.
 | A11 | sllidar_ros2 builds on Jazzy/arm64; C1 @460800 on /dev/ttyAMA0 (OI-09) | `lidar_launch.py`, provision src phase | P0: build, then `ros2 topic hz /robot2/scan` |
 | A12 | laser_filters sector filter behaves on Pi/arm64 as measured on x86 [measured x86 sim only] | `scan_mask.yaml` + chain launch | `check_mask_active.py` against the real lidar (P1 bag) |
 | A13 | Unit paths `/home/rasptank/rasptank_ws`, fleet domain 20 (D-09) | `systemd/*.service` | first boot: both units active; kill bringup — deadman survives |
-| A14 | C1's ~800 mA typical spin-up current (vs 230 mA steady) survives on the freed ultrasonic port's 5 V tap [estimate — no rail current rating found for that tap; datasheet: `docs/datasheets/RPLIDAR_C1_datasheet.pdf` p.13] | wiring choice only, no driver code | power C1 from the intended tap, watch for Pi brownout / MPU6050 I2C bus errors / C1 self-protection shutdown at motor-start; fallback is a direct battery/BEC tap, not a code change |
+| A14 | C1's ~800 mA typical spin-up current (vs 230 mA steady) survives on the freed ultrasonic port's 5 V tap [estimate — no rail current rating found for that tap; datasheet: `docs/datasheets/RPLIDAR_C1_datasheet.pdf` p.13] | wiring choice only, no driver code | power C1 from the intended tap WITH the IMU also running (bus-error check needs it up), watch for Pi brownout / MPU6050 I2C bus-error-count increments / C1 self-protection shutdown at motor-start; fallback is a verified regulated 5V/BEC supply within the C1's 4.8-5.2V input envelope, not an unqualified battery and not a code change |
 
 ## Style rules for this repo
 
@@ -237,3 +237,49 @@ is the bench runbook.
   as such in comments and pruned on divergence.
 - Stubs fail loudly (`raise SystemExit('stub …')`) — a stub that silently
   does nothing is how a stub ends up in a launch file on a floor.
+
+## Unattended sessions (operator asleep/away) — hard rules
+
+These bind ANY session running without an operator who can answer. If unsure
+whether a rule applies: it applies. They rank above task completion — a task
+finished by breaking one of these is a failed task.
+
+- **git is local-only tonight. `git push` does not exist.** No pushes, no PRs,
+  no remote branch creation, no fetching-and-merging. Remotes are
+  human-reviewed surfaces; nothing unreviewed leaves this machine. Morning
+  review decides what publishes.
+- **History is append-only.** New branch per session (`<purpose>-<date>`),
+  one concern per commit, finding/OI IDs in messages. Never amend, rebase,
+  `reset --hard`, `clean -fd`, or delete branches. A wrong commit is repaired
+  by a new commit that says it repairs it.
+- **A commit is a reliable checkpoint or it doesn't happen.**
+  `colcon build --packages-select <touched>` plus the touched packages' tests
+  green BEFORE each commit. Work that can't reach green stays uncommitted in
+  the tree and is reported in the handoff doc — never committed "to save it".
+  Session ends with a clean tree or a documented dirty one, nothing silent.
+- **Isaac Sim is single-occupancy, machine-wide.** Two instances can take
+  down the whole PC — killing every other session's work, not just yours.
+  Before any `simctl start --backend isaac`: acquire `/tmp/fleet-isaac.lock`
+  (write PID + session name; a lock whose PID is dead is stale and may be
+  removed) AND verify no kit/isaac process is running. If busy: poll every
+  5 min for max 45 min, then PARK every isaac-dependent task and continue
+  with what doesn't need the GPU. Never launch a second instance to "check".
+  On session end and on EVERY failure path: `simctl stop`, verify the
+  process actually died, release the lock. Orphaned kit processes hold GPU
+  memory for the next victim.
+- **Domain hygiene**: scratch ROS_DOMAIN_ID per concurrent session (67/69
+  convention). Domain 20 is the hardware fleet domain — never used unattended.
+- **No hardware while unattended.** No flashing, no serial, no GPIO, nothing
+  past `--dry-run`. Hardware requires the operator's hands within reach of
+  the power switch (floor rules, D-08 consequence).
+- **Resource check before long jobs.** Free disk before bag recording (cap
+  and split bags — an unbounded bag fills the disk by 4am); free RAM before
+  sim bringup (the 3-robot stack is ~1.75 GB [measured]).
+- **Bounded retries.** The same command failing twice for the same reason
+  closes that path: record it, move on. No retry loops.
+- **Park, don't decide.** Judgment calls (safety semantics, OI status,
+  anything touching D-nn/R-nn, preference questions) go to the handoff doc's
+  "morning decisions" list. Evidence tags and OI-close rules apply at
+  3am exactly as at 3pm.
+- **The handoff doc is the one mandatory deliverable** — written even when,
+  especially when, the session fails early.
