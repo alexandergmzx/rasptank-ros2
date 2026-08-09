@@ -43,7 +43,19 @@ Simulation numbers validate the STACK, never the robot.
   on; systemd units boot it into a safe state. No Docker (rejected, R-02).
 - **UART is the lidar's** — RPLIDAR C1 at 460800 baud on `/dev/ttyAMA0`
   (PL011, `dtoverlay=disable-bt`), data on GPIO14/15, 5 V tapped from the
-  freed ultrasonic port. [verified] No serial console, no other UART users.
+  freed ultrasonic port. Pin/interface assignment is [vendor source /
+  verified from kit docs]. **"No serial console, no other UART users" is
+  [implemented, UNVERIFIED on hardware], corrected from a false
+  `[verified]` tag (audit finding B-09, 2026-08-09)** — no code has run
+  on the Pi yet, so nothing about the RUNNING system's actual UART state
+  has been verified. `provision_pi.py` only appends
+  `dtoverlay=disable-bt` to `config.txt` and strips two exact
+  `console=serial0,115200`/`console=ttyAMA0,115200` tokens from
+  `cmdline.txt` (`provision_pi.py:51-58`) — it does not check/disable
+  `serial-getty@ttyAMA0.service`, does not check/disable `hciuart`, does
+  not handle other console-parameter spellings, and does not confirm
+  post-boot ownership/permissions of `/dev/ttyAMA0`. A11's bench card
+  should verify these before being trusted.
 - **I2C bus 1 is shared three ways, no conflict** [verified from kit docs]:
   PCA9685 servos @0x40, MPU6050 @0x68, OLED @0x3C.
 - **GPIO occupancy** (pin-map source of truth: the frozen vendor fork
