@@ -225,6 +225,7 @@ is the bench runbook.
 | A11 | sllidar_ros2 builds on Jazzy/arm64; C1 @460800 on /dev/ttyAMA0 (OI-09) | `lidar_launch.py`, provision src phase | P0: build, then `ros2 topic hz /robot2/scan` |
 | A12 | laser_filters sector filter behaves on Pi/arm64 as measured on x86 [measured x86 sim only] | `scan_mask.yaml` + chain launch | `check_mask_active.py` against the real lidar (P1 bag) |
 | A13 | Unit paths `/home/rasptank/rasptank_ws`, fleet domain 20 (D-09) | `systemd/*.service` | first boot: both units active; kill bringup — deadman survives |
+| A14 | C1's ~800 mA typical spin-up current (vs 230 mA steady) survives on the freed ultrasonic port's 5 V tap [estimate — no rail current rating found for that tap; datasheet: `docs/datasheets/RPLIDAR_C1_datasheet.pdf` p.13] | wiring choice only, no driver code | power C1 from the intended tap, watch for Pi brownout / MPU6050 I2C bus errors / C1 self-protection shutdown at motor-start; fallback is a direct battery/BEC tap, not a code change |
 
 ## Style rules for this repo
 

@@ -2,16 +2,19 @@
 """G3 / P1 instrument: which angular sectors of robot2's scan are SELF-HITS?
 
     ROS_DOMAIN_ID=67 ./tools/check_twin_occlusion.py --seconds 12
+    ./tools/check_twin_occlusion.py --bag p1_occlusion_bag --topic /robot2/scan
 
 Robot must be STATIC. Samples /robot2/scan, accumulates per-beam range
 statistics, and reports contiguous sectors whose median range is below
 --self-range (default 0.30 m — the posts and stowed arm sit within 0.17 m
 of the lidar axis; nothing legitimate in an empty arena is that close).
 
-This tool is deliberately source-agnostic: run it against the Isaac twin
-(G3, [sim-predicted]), against the hardware C1 bag replay (P1,
-[bag-measured]), and diff the two against scan_mask.yaml ([mask-encoded])
-— the three-way check architecture.md §6 promises.
+This tool is deliberately source-agnostic: run it live against the Isaac
+twin (G3, [sim-predicted]), or with --bag against a static hardware/twin
+recording (P1, [bag-measured]) — same accumulation logic either way, no
+rclpy node needed for the bag path since QoS is irrelevant to a direct
+read. Diff either run's table against scan_mask.yaml ([mask-encoded]) —
+the three-way check architecture.md §6 promises.
 """
 import argparse
 import math
@@ -30,10 +33,13 @@ def main():
     ap.add_argument('--topic', default='/robot2/scan')
     ap.add_argument('--seconds', type=float, default=12.0)
     ap.add_argument('--self-range', type=float, default=0.30)
+    ap.add_argument('--bag', default=None,
+                     help='rosbag2 dir; read directly, no live subscription '
+                          '(--seconds ignored)')
+    ap.add_argument('--storage-id', default=None,
+                     help='override bag storage_id auto-detect from metadata.yaml')
     args = ap.parse_args()
 
-    rclpy.init()
-    node = Node('occlusion_check')
     beams = defaultdict(list)     # angle_deg -> [ranges]
     meta = {}
 
@@ -54,15 +60,26 @@ def main():
             else:
                 beams[a].append(r)
 
-    node.create_subscription(LaserScan, args.topic, cb, qos_profile_sensor_data)
-    end = time.monotonic() + args.seconds
-    while time.monotonic() < end:
-        rclpy.spin_once(node, timeout_sec=0.1)
-    node.destroy_node()
-    rclpy.shutdown()
+    if args.bag:
+        from _bagread import iter_bag_messages
+        n = 0
+        for msg in iter_bag_messages(args.bag, args.topic, LaserScan, args.storage_id):
+            cb(msg)
+            n += 1
+        print(f'{n} messages read from bag {args.bag}, topic {args.topic}')
+    else:
+        rclpy.init()
+        node = Node('occlusion_check')
+        node.create_subscription(LaserScan, args.topic, cb, qos_profile_sensor_data)
+        end = time.monotonic() + args.seconds
+        while time.monotonic() < end:
+            rclpy.spin_once(node, timeout_sec=0.1)
+        node.destroy_node()
+        rclpy.shutdown()
 
     if not beams:
-        print(f'NO scans on {args.topic}')
+        src = f'bag {args.bag}' if args.bag else args.topic
+        print(f'NO scans on {src}')
         return 1
 
     def med(v):

@@ -2,6 +2,7 @@
 """Track-C gate instrument: is the occlusion mask DEMONSTRABLY active?
 
     ROS_DOMAIN_ID=67 ./tools/check_mask_active.py --seconds 12
+    ./tools/check_mask_active.py --bag some_bag --raw /robot2/scan --filtered /robot2/scan_filtered
 
 Reads the sectors from scan_mask.yaml (the single mask source), then samples
 the raw and filtered streams and answers, per sector and per revolution:
@@ -52,20 +53,16 @@ def load_sectors(path):
     return out
 
 
-class Sampler(Node):
-    def __init__(self, raw_topic, filt_topic, sectors):
-        super().__init__('mask_active_check')
+class Accumulator:
+    """Plain per-scan stats accumulator — no rclpy dependency, so it works
+    identically fed from a live subscription or a bag replay."""
+
+    def __init__(self, sectors):
         self.sectors = sectors
         self.stats = {t: defaultdict(int) for t in ('raw', 'filt')}
         self.scans = {'raw': 0, 'filt': 0}
-        self.create_subscription(LaserScan, raw_topic,
-                                 lambda m: self._on_scan(m, 'raw'),
-                                 qos_profile_sensor_data)
-        self.create_subscription(LaserScan, filt_topic,
-                                 lambda m: self._on_scan(m, 'filt'),
-                                 qos_profile_sensor_data)
 
-    def _on_scan(self, msg, which):
+    def on_scan(self, msg, which):
         self.scans[which] += 1
         st = self.stats[which]
         for i, r in enumerate(msg.ranges):
@@ -81,12 +78,31 @@ class Sampler(Node):
                         st[(s['name'], 'evidence')] += 1
 
 
+class Sampler(Node):
+    """Live-mode only: wraps an Accumulator with rclpy subscriptions."""
+
+    def __init__(self, raw_topic, filt_topic, sectors):
+        super().__init__('mask_active_check')
+        self.acc = Accumulator(sectors)
+        self.create_subscription(LaserScan, raw_topic,
+                                 lambda m: self.acc.on_scan(m, 'raw'),
+                                 qos_profile_sensor_data)
+        self.create_subscription(LaserScan, filt_topic,
+                                 lambda m: self.acc.on_scan(m, 'filt'),
+                                 qos_profile_sensor_data)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--raw', default='/robot2/scan')
     ap.add_argument('--filtered', default='/robot2/scan_filtered')
     ap.add_argument('--mask', default=DEFAULT_MASK)
     ap.add_argument('--seconds', type=float, default=12.0)
+    ap.add_argument('--bag', default=None,
+                     help='rosbag2 dir with BOTH --raw and --filtered topics; '
+                          'read directly, no live subscription (--seconds ignored)')
+    ap.add_argument('--storage-id', default=None,
+                     help='override bag storage_id auto-detect from metadata.yaml')
     args = ap.parse_args()
 
     sectors = load_sectors(args.mask)
@@ -95,17 +111,29 @@ def main():
         return 1
     total_width = sum(math.degrees(s['hi'] - s['lo']) for s in sectors)
 
-    rclpy.init()
-    node = Sampler(args.raw, args.filtered, sectors)
-    end = time.monotonic() + args.seconds
-    while time.monotonic() < end:
-        rclpy.spin_once(node, timeout_sec=0.1)
-    node.destroy_node()
-    rclpy.shutdown()
+    if args.bag:
+        from _bagread import iter_bag_messages
+        acc = Accumulator(sectors)
+        for which, topic in (('raw', args.raw), ('filt', args.filtered)):
+            for msg in iter_bag_messages(args.bag, topic, LaserScan, args.storage_id):
+                acc.on_scan(msg, which)
+        print(f'bag {args.bag}: {acc.scans["raw"]} raw / {acc.scans["filt"]} filtered messages')
+        elapsed = None
+    else:
+        rclpy.init()
+        node = Sampler(args.raw, args.filtered, sectors)
+        end = time.monotonic() + args.seconds
+        while time.monotonic() < end:
+            rclpy.spin_once(node, timeout_sec=0.1)
+        node.destroy_node()
+        rclpy.shutdown()
+        acc = node.acc
+        elapsed = args.seconds
 
-    n_raw, n_filt = node.scans['raw'], node.scans['filt']
-    print(f'{n_raw} raw / {n_filt} filtered scans in {args.seconds:.0f} s '
-          f'({n_raw / args.seconds:.2f} / {n_filt / args.seconds:.2f} Hz)')
+    n_raw, n_filt = acc.scans['raw'], acc.scans['filt']
+    if elapsed is not None:
+        print(f'{n_raw} raw / {n_filt} filtered scans in {elapsed:.0f} s '
+              f'({n_raw / elapsed:.2f} / {n_filt / elapsed:.2f} Hz)')
     if n_raw == 0 or n_filt == 0:
         print('FAIL: a stream is silent — check QoS (the RELIABLE-sub-on-'
               'BEST_EFFORT trap) and that the chain is up')
@@ -115,8 +143,8 @@ def main():
     print(f'\n{"sector":>22} {"width":>7} {"raw evid/rev":>13} '
           f'{"filt valid/rev":>15}')
     for s in sectors:
-        raw_ev = node.stats['raw'][(s['name'], 'evidence')] / n_raw
-        filt_valid = node.stats['filt'][(s['name'], 'valid_in_window')] / n_filt
+        raw_ev = acc.stats['raw'][(s['name'], 'evidence')] / n_raw
+        filt_valid = acc.stats['filt'][(s['name'], 'valid_in_window')] / n_filt
         width = math.degrees(s['hi'] - s['lo'])
         verdict = ''
         if raw_ev < 1.0:
