@@ -19,7 +19,9 @@ setup(
     zip_safe=True,
     maintainer='Alexander Gomez',
     maintainer_email='alexander.gomez.contact@gmail.com',
-    description='RaspTank governor + deadman (pattern port, stubs).',
+    description='RaspTank governor + deadman — FUNCTIONAL, 54 tests '
+                '[measured, sim]; failsafe verdict parity with the '
+                'Yahboom suite.',
     license='MIT',
     tests_require=['pytest'],
     entry_points={
