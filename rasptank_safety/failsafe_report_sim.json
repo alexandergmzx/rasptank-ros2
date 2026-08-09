@@ -1,5 +1,5 @@
 {
-  "generated": "2026-08-08T00:58:12",
+  "generated": "2026-08-08T23:34:22",
   "environment": "SIMULATION (fake_rasptank; latching motor layer modelled)",
   "witness": "/robot2/sim/ground_truth @ 100 Hz \u2014 no odometry exists (D-05)",
   "results": [
@@ -18,8 +18,8 @@
       "motor_layer_watchdog": "none (modelled, conservative \u2014 P0 measures)",
       "verdict": "STOPPED",
       "bracket_ms": [
-        550,
-        567
+        420,
+        430
       ],
       "as_expected": true
     },
@@ -30,8 +30,8 @@
       "motor_layer_watchdog": "none (modelled, conservative \u2014 P0 measures)",
       "verdict": "STOPPED",
       "bracket_ms": [
-        547,
-        563
+        510,
+        520
       ],
       "as_expected": true
     }
