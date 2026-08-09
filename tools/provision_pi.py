@@ -237,7 +237,13 @@ def phase_src(ctx):
         ['git', 'clone', '--depth', '1',
          'https://github.com/alexander-gomez/rasptank-ros2.git',
          f'/{WS}/src/rasptank-ros2'],
-        # sllidar_ros2 is not in rosdistro (OI-09): source-built, pinned here.
+        # sllidar_ros2 is not in rosdistro (OI-09): source-built here.
+        # NOT pinned (audit finding M-13, 2026-08-09 — corrected from a
+        # false "pinned" claim): --depth 1 is a SHALLOW clone of whatever
+        # the default branch's HEAD is AT PROVISIONING TIME, not a fixed
+        # commit/tag. Two provisioning runs on different days can legally
+        # get different commits. A real pin (specific tag/SHA) is a
+        # follow-up, not implemented here.
         ['git', 'clone', '--depth', '1',
          'https://github.com/Slamtec/sllidar_ros2.git',
          f'/{WS}/src/sllidar_ros2'],
