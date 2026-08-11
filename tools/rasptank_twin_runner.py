@@ -55,7 +55,12 @@ REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 YAH_TOOLS = os.path.abspath(os.path.join(REPO, '..', 'yahboomcar-ros2', 'tools'))
 sys.path.insert(0, YAH_TOOLS)
 
-ARENA_USD = os.path.join(REPO, 'rasptank_twin', 'usd', 'arena_rasptank.usd')
+_ARENA_DEFAULT = os.path.join(REPO, 'rasptank_twin', 'usd', 'arena_rasptank.usd')
+_env = os.environ.get('RASPTANK_ARENA_USD')
+if _env:
+    ARENA_USD = _env if os.path.isabs(_env) else os.path.join(os.path.dirname(_ARENA_DEFAULT), _env)
+else:
+    ARENA_USD = _ARENA_DEFAULT
 ROBOT_PRIM = '/World/Robot'
 NS = 'robot2'
 
