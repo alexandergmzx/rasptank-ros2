@@ -238,6 +238,53 @@ is the bench runbook.
 | A12 | laser_filters sector filter behaves on Pi/arm64 as measured on x86 [measured x86 sim only] | `scan_mask.yaml` + chain launch | `check_mask_active.py` against the real lidar (P1 bag) |
 | A13 | Unit paths `/home/rasptank/rasptank_ws`, fleet domain 20 (D-09) | `systemd/*.service` | first boot: both units active; kill bringup — deadman survives |
 | A14 | C1's ~800 mA typical spin-up current (vs 230 mA steady) survives on the freed ultrasonic port's 5 V tap [estimate — no rail current rating found for that tap; datasheet: `docs/datasheets/RPLIDAR_C1_datasheet.pdf` p.13] | wiring choice only, no driver code | power C1 from the intended tap WITH the IMU also running (bus-error check needs it up), watch for Pi brownout / MPU6050 I2C bus-error-count increments / C1 self-protection shutdown at motor-start; fallback is a verified regulated 5V/BEC supply within the C1's 4.8-5.2V input envelope, not an unqualified battery and not a code change |
+| A15 | C1 zero-angle direction and its relation to the cable exit are UNRESOLVED [unknown — not in the datasheet's mechanical section] | nothing yet; `scan_mask.yaml` sectors and any forward-arc logic will depend on it | P0, with the robot stationary: place a single object at a known bearing and read which `/robot2/scan` index it lands in. **Hardware-only.** The sim twin authors its own lidar frame and is self-consistent by construction, so no simulation result is waiting on this and no sim number is invalidated by it |
+
+## Hardware geometry — [measured, hand tape, 2026-08-11]
+
+First tape measurements on the physical RaspTank. Hand tape, so read these as
+±2–3 mm, and they are recorded to settle authored constants rather than to
+replace a proper P1 survey.
+
+| Quantity | Measured | Status |
+|---|---|---|
+| C1 scan plane height above ground | **≈ 0.10 m** | **CONFIRMS the authored `z=0.10`** |
+| Chassis envelope (L × W × H, tracks included) | **0.20 × 0.16 × 0.07 m** | new datum |
+| Lidar forward offset `x` | not measured | stays **[estimate]** at 0.08 |
+| C1 zero-angle / cable convention | unresolved | A15, hardware-only |
+
+**The scan height is the first authored constant on this robot to graduate from
+[estimate] to [measured].** `rasptank_description/urdf/rasptank.urdf.xacro`
+carried `xyz="0.08 0 0.10"` under a single `[estimate], P1 measures` comment
+covering both numbers; the `z` half of that comment is now discharged and the
+`x` half is not, so the comment distinguishes them rather than implying the
+whole triple is still unverified.
+
+### Cross-check: URDF chassis box vs the measured envelope
+
+| Axis | URDF box | Measured envelope | Delta |
+|---|---|---|---|
+| length | 0.19 | 0.20 | 0.010 m |
+| width | 0.14 | 0.16 | 0.020 m |
+| height | 0.055 | 0.07 | 0.015 m |
+
+Every axis is within the 0.02 m tolerance, so **the URDF is not regenerated and
+`rasptank.usd` is not rebuilt.** The deltas also have an expected shape rather
+than being noise: the URDF box models the chassis body, while the tape measured
+the envelope *including the tracks*, which is exactly where a width difference
+should appear and why width is the largest of the three.
+
+### Cross-check: nav2 `robot_radius` — reported, not changed
+
+`ground_station/.../nav2_robot2.yaml` pins `robot_radius: 0.12` with the comment
+`[estimate — chassis half-diagonal]`. The measured envelope gives a
+circumscribed radius of √(0.10² + 0.08²) = **0.128 m**, so the pinned value is
+**0.008 m optimistic** — nav2 believes the robot is slightly smaller than it is.
+
+Nothing is changed here. The parameter is pinned, a corridor gate is in flight
+against it, and moving an inflation parameter mid-gate would invalidate the runs
+it is being measured with. It is carried as an honest-scope line in corridor
+ADR 0027 instead, and it matters most exactly where the corridor is narrowest.
 
 ## Style rules for this repo
 
