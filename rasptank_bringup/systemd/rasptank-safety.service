@@ -15,7 +15,12 @@ Type=simple
 User=rasptank
 Environment=ROS_DOMAIN_ID=20
 # ^ fleet domain, decision D-09.
-ExecStart=/bin/sh -lc '. /opt/ros/jazzy/setup.sh && . /home/rasptank/rasptank_ws/install/setup.sh && exec ros2 run rasptank_safety cmd_vel_deadman'
+# __ns MUST match onboard_launch.py's namespace (robot2) — without it the
+# deadman zeroes /cmd_vel while motor_bridge listens on /robot2/cmd_vel and
+# the safety function is silently disconnected (audit finding B-01,
+# 2026-08-09; resolved 2026-08-17). A13's bench check verifies the actual
+# endpoints, not just unit survival.
+ExecStart=/bin/sh -lc '. /opt/ros/jazzy/setup.sh && . /home/rasptank/rasptank_ws/install/setup.sh && exec ros2 run rasptank_safety cmd_vel_deadman --ros-args -r __ns:=/robot2'
 Restart=always
 RestartSec=1
 

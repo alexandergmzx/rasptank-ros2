@@ -147,6 +147,18 @@ def test_build_has_memory_governor(tmp_path, capsys):
     assert 'MAKEFLAGS=-j1' in out and '--executor sequential' in out
 
 
+def test_safety_unit_is_namespaced():
+    # Audit finding B-01 (2026-08-09, resolved 2026-08-17): unnamespaced, the
+    # deadman zeroes /cmd_vel while motor_bridge listens on /robot2/cmd_vel —
+    # the safety function deploys disconnected and every liveness check still
+    # passes. This pins the remap in the unit that provisioning installs.
+    unit = os.path.join(prov.REPO_ROOT, 'rasptank_bringup', 'systemd',
+                        'rasptank-safety.service')
+    exec_lines = [l for l in open(unit) if l.startswith('ExecStart=')]
+    assert len(exec_lines) == 1
+    assert '-r __ns:=/robot2' in exec_lines[0]
+
+
 def test_unknown_phase_is_an_error(tmp_path):
     with pytest.raises(SystemExit):
         run(tmp_path, '--only', 'sudo-make-me-a-robot')
