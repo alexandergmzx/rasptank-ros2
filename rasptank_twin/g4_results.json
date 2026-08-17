@@ -26,5 +26,47 @@
     "disp_err_5s_median_m": 0.0495996334005418,
     "disp_err_5s_p95_m": 0.07578960328683869,
     "windows": 17
+  },
+  {
+    "label": "rebuild-20260816-stowed",
+    "seconds": 90.1,
+    "matcher_msgs": 919,
+    "matcher_hz": 10.2,
+    "cov_mean_xx_yy_yawyaw": [
+      5.381e-05,
+      2.597e-05,
+      0.0001
+    ],
+    "disp_err_5s_median_m": 0.024844067582419985,
+    "disp_err_5s_p95_m": 0.04544910262005157,
+    "windows": 17
+  },
+  {
+    "label": "rebuild-20260816-pitch-sweep",
+    "seconds": 90.2,
+    "matcher_msgs": 911,
+    "matcher_hz": 10.1,
+    "cov_mean_xx_yy_yawyaw": [
+      3.602e-05,
+      2.521e-05,
+      0.0001
+    ],
+    "disp_err_5s_median_m": 0.006240866556026297,
+    "disp_err_5s_p95_m": 0.03215055611765266,
+    "windows": 17
+  },
+  {
+    "label": "rebuild-20260816-pan-pitch-sweep",
+    "seconds": 90.2,
+    "matcher_msgs": 909,
+    "matcher_hz": 10.08,
+    "cov_mean_xx_yy_yawyaw": [
+      3.122e-05,
+      2.604e-05,
+      0.0001
+    ],
+    "disp_err_5s_median_m": 0.006270760173469156,
+    "disp_err_5s_p95_m": 0.012846332137628971,
+    "windows": 17
   }
 ]

@@ -36,9 +36,13 @@ def main():
 
     rclpy.init()
     node = Node('g6_arm_contract')
-    msgs = []
-    node.create_subscription(JointState, f'/{NS}/arm/joint_state',
-                             msgs.append, 10)
+    msgs, stamps = [], []
+
+    def on_msg(m):
+        msgs.append(m)
+        stamps.append(time.monotonic())
+
+    node.create_subscription(JointState, f'/{NS}/arm/joint_state', on_msg, 10)
     cli = node.create_client(SetBool, f'/{NS}/arm/enable')
 
     end = time.monotonic() + args.seconds
@@ -46,7 +50,11 @@ def main():
         rclpy.spin_once(node, timeout_sec=0.1)
 
     failures = []
-    rate = len(msgs) / args.seconds
+    # First-to-last arrival, (n-1)/dt — the contract checker's method;
+    # dividing by the whole window undercounts by the discovery latency
+    # (measured 3.5 vs a true 5.0 Hz on a cold 6 s window, 2026-08-16).
+    rate = ((len(msgs) - 1) / (stamps[-1] - stamps[0])
+            if len(msgs) >= 2 and stamps[-1] > stamps[0] else 0.0)
     if not msgs:
         failures.append('NO messages on arm/joint_state')
     else:

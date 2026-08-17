@@ -1,0 +1,1206 @@
+{
+  "grid": {
+    "pans": [
+      -0.9,
+      -0.45,
+      0.0,
+      0.45,
+      0.9
+    ],
+    "raises": [
+      0.0,
+      0.2,
+      0.4,
+      0.6,
+      0.8
+    ]
+  },
+  "settle_s": 2.0,
+  "sample_s": 3.0,
+  "poses": [
+    {
+      "pan": -0.9,
+      "raise": 0.0,
+      "elbow": 1.366,
+      "sectors": [
+        {
+          "start_deg": -180.0,
+          "end_deg": -146.16,
+          "width_deg": 33.84,
+          "median_range_m": 0.09564857929944992,
+          "min_range_m": -1.0,
+          "beams": 48
+        },
+        {
+          "start_deg": -138.96,
+          "end_deg": -131.76,
+          "width_deg": 7.2,
+          "median_range_m": 0.06026977300643921,
+          "min_range_m": -1.0,
+          "beams": 11
+        },
+        {
+          "start_deg": -0.0,
+          "end_deg": -0.0,
+          "width_deg": 0.0,
+          "median_range_m": -1.0,
+          "min_range_m": -1.0,
+          "beams": 1
+        },
+        {
+          "start_deg": 131.76,
+          "end_deg": 138.24,
+          "width_deg": 6.48,
+          "median_range_m": 0.06045444682240486,
+          "min_range_m": -1.0,
+          "beams": 10
+        },
+        {
+          "start_deg": 168.48,
+          "end_deg": 178.56,
+          "width_deg": 10.08,
+          "median_range_m": 0.11992241442203522,
+          "min_range_m": -1.0,
+          "beams": 15
+        }
+      ],
+      "total_occluded_deg": 57.6,
+      "governor_forward_intrusion": true
+    },
+    {
+      "pan": -0.9,
+      "raise": 0.2,
+      "elbow": 1.099,
+      "sectors": [
+        {
+          "start_deg": -180.0,
+          "end_deg": -169.2,
+          "width_deg": 10.8,
+          "median_range_m": 0.11949671804904938,
+          "min_range_m": -1.0,
+          "beams": 16
+        },
+        {
+          "start_deg": -138.96,
+          "end_deg": -131.76,
+          "width_deg": 7.2,
+          "median_range_m": 0.06031157821416855,
+          "min_range_m": -1.0,
+          "beams": 11
+        },
+        {
+          "start_deg": 131.04,
+          "end_deg": 137.52,
+          "width_deg": 6.48,
+          "median_range_m": 0.06039693206548691,
+          "min_range_m": -1.0,
+          "beams": 10
+        },
+        {
+          "start_deg": 167.76,
+          "end_deg": 178.56,
+          "width_deg": 10.8,
+          "median_range_m": 0.1214672327041626,
+          "min_range_m": -1.0,
+          "beams": 16
+        }
+      ],
+      "total_occluded_deg": 35.28,
+      "governor_forward_intrusion": false
+    },
+    {
+      "pan": -0.9,
+      "raise": 0.4,
+      "elbow": 0.833,
+      "sectors": [
+        {
+          "start_deg": -180.0,
+          "end_deg": -169.2,
+          "width_deg": 10.8,
+          "median_range_m": 0.1185581311583519,
+          "min_range_m": -1.0,
+          "beams": 16
+        },
+        {
+          "start_deg": -138.24,
+          "end_deg": -131.76,
+          "width_deg": 6.48,
+          "median_range_m": 0.06022590026259422,
+          "min_range_m": -1.0,
+          "beams": 10
+        },
+        {
+          "start_deg": 131.76,
+          "end_deg": 138.24,
+          "width_deg": 6.48,
+          "median_range_m": 0.060278717428445816,
+          "min_range_m": -1.0,
+          "beams": 10
+        },
+        {
+          "start_deg": 168.48,
+          "end_deg": 178.56,
+          "width_deg": 10.08,
+          "median_range_m": 0.12058790773153305,
+          "min_range_m": -1.0,
+          "beams": 15
+        }
+      ],
+      "total_occluded_deg": 33.84,
+      "governor_forward_intrusion": false
+    },
+    {
+      "pan": -0.9,
+      "raise": 0.6,
+      "elbow": 0.566,
+      "sectors": [
+        {
+          "start_deg": -180.0,
+          "end_deg": -169.92,
+          "width_deg": 10.08,
+          "median_range_m": 0.11731267720460892,
+          "min_range_m": -1.0,
+          "beams": 15
+        },
+        {
+          "start_deg": -138.96,
+          "end_deg": -132.48,
+          "width_deg": 6.48,
+          "median_range_m": 0.06035574898123741,
+          "min_range_m": -1.0,
+          "beams": 10
+        },
+        {
+          "start_deg": 131.04,
+          "end_deg": 138.24,
+          "width_deg": 7.2,
+          "median_range_m": 0.06032295897603035,
+          "min_range_m": -1.0,
+          "beams": 11
+        },
+        {
+          "start_deg": 167.76,
+          "end_deg": 178.56,
+          "width_deg": 10.8,
+          "median_range_m": 0.12145392596721649,
+          "min_range_m": -1.0,
+          "beams": 16
+        }
+      ],
+      "total_occluded_deg": 34.56,
+      "governor_forward_intrusion": false
+    },
+    {
+      "pan": -0.9,
+      "raise": 0.8,
+      "elbow": 0.3,
+      "sectors": [
+        {
+          "start_deg": -180.0,
+          "end_deg": -169.2,
+          "width_deg": 10.8,
+          "median_range_m": 0.11850260943174362,
+          "min_range_m": -1.0,
+          "beams": 16
+        },
+        {
+          "start_deg": -138.24,
+          "end_deg": -131.76,
+          "width_deg": 6.48,
+          "median_range_m": 0.06033257022500038,
+          "min_range_m": -1.0,
+          "beams": 10
+        },
+        {
+          "start_deg": -0.0,
+          "end_deg": -0.0,
+          "width_deg": 0.0,
+          "median_range_m": -1.0,
+          "min_range_m": -1.0,
+          "beams": 1
+        },
+        {
+          "start_deg": 131.76,
+          "end_deg": 138.24,
+          "width_deg": 6.48,
+          "median_range_m": 0.06043680012226105,
+          "min_range_m": -1.0,
+          "beams": 10
+        },
+        {
+          "start_deg": 168.48,
+          "end_deg": 178.56,
+          "width_deg": 10.08,
+          "median_range_m": 0.12046446651220322,
+          "min_range_m": -1.0,
+          "beams": 15
+        }
+      ],
+      "total_occluded_deg": 33.84,
+      "governor_forward_intrusion": true
+    },
+    {
+      "pan": -0.45,
+      "raise": 0.0,
+      "elbow": 1.366,
+      "sectors": [
+        {
+          "start_deg": -180.0,
+          "end_deg": -148.32,
+          "width_deg": 31.68,
+          "median_range_m": 0.07265592366456985,
+          "min_range_m": -1.0,
+          "beams": 45
+        },
+        {
+          "start_deg": -138.24,
+          "end_deg": -131.76,
+          "width_deg": 6.48,
+          "median_range_m": 0.06043397635221481,
+          "min_range_m": -1.0,
+          "beams": 10
+        },
+        {
+          "start_deg": 131.04,
+          "end_deg": 138.24,
+          "width_deg": 7.2,
+          "median_range_m": 0.06053199619054794,
+          "min_range_m": -1.0,
+          "beams": 11
+        },
+        {
+          "start_deg": 169.2,
+          "end_deg": 178.56,
+          "width_deg": 9.36,
+          "median_range_m": 0.11362142860889435,
+          "min_range_m": -1.0,
+          "beams": 14
+        }
+      ],
+      "total_occluded_deg": 54.72,
+      "governor_forward_intrusion": false
+    },
+    {
+      "pan": -0.45,
+      "raise": 0.2,
+      "elbow": 1.099,
+      "sectors": [
+        {
+          "start_deg": -180.0,
+          "end_deg": -168.48,
+          "width_deg": 11.52,
+          "median_range_m": 0.11945214122533798,
+          "min_range_m": -1.0,
+          "beams": 17
+        },
+        {
+          "start_deg": -138.24,
+          "end_deg": -131.76,
+          "width_deg": 6.48,
+          "median_range_m": 0.0604235976934433,
+          "min_range_m": -1.0,
+          "beams": 10
+        },
+        {
+          "start_deg": 131.04,
+          "end_deg": 138.24,
+          "width_deg": 7.2,
+          "median_range_m": 0.060549959540367126,
+          "min_range_m": -1.0,
+          "beams": 11
+        },
+        {
+          "start_deg": 169.2,
+          "end_deg": 178.56,
+          "width_deg": 9.36,
+          "median_range_m": 0.11291059851646423,
+          "min_range_m": -1.0,
+          "beams": 14
+        }
+      ],
+      "total_occluded_deg": 34.56,
+      "governor_forward_intrusion": false
+    },
+    {
+      "pan": -0.45,
+      "raise": 0.4,
+      "elbow": 0.833,
+      "sectors": [
+        {
+          "start_deg": -180.0,
+          "end_deg": -168.48,
+          "width_deg": 11.52,
+          "median_range_m": 0.11917559802532196,
+          "min_range_m": -1.0,
+          "beams": 17
+        },
+        {
+          "start_deg": -138.24,
+          "end_deg": -131.76,
+          "width_deg": 6.48,
+          "median_range_m": 0.060427285730838776,
+          "min_range_m": -1.0,
+          "beams": 10
+        },
+        {
+          "start_deg": -0.0,
+          "end_deg": -0.0,
+          "width_deg": 0.0,
+          "median_range_m": -1.0,
+          "min_range_m": -1.0,
+          "beams": 1
+        },
+        {
+          "start_deg": 131.76,
+          "end_deg": 138.24,
+          "width_deg": 6.48,
+          "median_range_m": 0.060419775545597076,
+          "min_range_m": -1.0,
+          "beams": 10
+        },
+        {
+          "start_deg": 169.92,
+          "end_deg": 178.56,
+          "width_deg": 8.64,
+          "median_range_m": 0.10950679332017899,
+          "min_range_m": -1.0,
+          "beams": 13
+        }
+      ],
+      "total_occluded_deg": 33.12,
+      "governor_forward_intrusion": true
+    },
+    {
+      "pan": -0.45,
+      "raise": 0.6,
+      "elbow": 0.566,
+      "sectors": [
+        {
+          "start_deg": -180.0,
+          "end_deg": -169.2,
+          "width_deg": 10.8,
+          "median_range_m": 0.11932489275932312,
+          "min_range_m": -1.0,
+          "beams": 16
+        },
+        {
+          "start_deg": -138.96,
+          "end_deg": -132.48,
+          "width_deg": 6.48,
+          "median_range_m": 0.060549356043338776,
+          "min_range_m": -1.0,
+          "beams": 10
+        },
+        {
+          "start_deg": 131.04,
+          "end_deg": 137.52,
+          "width_deg": 6.48,
+          "median_range_m": 0.06045426428318024,
+          "min_range_m": -1.0,
+          "beams": 10
+        },
+        {
+          "start_deg": 169.2,
+          "end_deg": 178.56,
+          "width_deg": 9.36,
+          "median_range_m": 0.1141597256064415,
+          "min_range_m": -1.0,
+          "beams": 14
+        }
+      ],
+      "total_occluded_deg": 33.12,
+      "governor_forward_intrusion": false
+    },
+    {
+      "pan": -0.45,
+      "raise": 0.8,
+      "elbow": 0.3,
+      "sectors": [
+        {
+          "start_deg": -180.0,
+          "end_deg": -168.48,
+          "width_deg": 11.52,
+          "median_range_m": 0.11921466886997223,
+          "min_range_m": -1.0,
+          "beams": 17
+        },
+        {
+          "start_deg": -138.24,
+          "end_deg": -131.76,
+          "width_deg": 6.48,
+          "median_range_m": 0.06013861671090126,
+          "min_range_m": -1.0,
+          "beams": 10
+        },
+        {
+          "start_deg": -0.0,
+          "end_deg": -0.0,
+          "width_deg": 0.0,
+          "median_range_m": -1.0,
+          "min_range_m": -1.0,
+          "beams": 1
+        },
+        {
+          "start_deg": 131.76,
+          "end_deg": 138.24,
+          "width_deg": 6.48,
+          "median_range_m": 0.0605047345161438,
+          "min_range_m": -1.0,
+          "beams": 10
+        },
+        {
+          "start_deg": 169.92,
+          "end_deg": 178.56,
+          "width_deg": 8.64,
+          "median_range_m": 0.11069940030574799,
+          "min_range_m": -1.0,
+          "beams": 13
+        }
+      ],
+      "total_occluded_deg": 33.12,
+      "governor_forward_intrusion": true
+    },
+    {
+      "pan": 0.0,
+      "raise": 0.0,
+      "elbow": 1.366,
+      "sectors": [
+        {
+          "start_deg": -180.0,
+          "end_deg": -167.04,
+          "width_deg": 12.96,
+          "median_range_m": 0.06032855436205864,
+          "min_range_m": -1.0,
+          "beams": 19
+        },
+        {
+          "start_deg": -138.96,
+          "end_deg": -132.48,
+          "width_deg": 6.48,
+          "median_range_m": 0.06031779944896698,
+          "min_range_m": -1.0,
+          "beams": 10
+        },
+        {
+          "start_deg": -0.0,
+          "end_deg": -0.0,
+          "width_deg": 0.0,
+          "median_range_m": -1.0,
+          "min_range_m": -1.0,
+          "beams": 1
+        },
+        {
+          "start_deg": 131.04,
+          "end_deg": 137.52,
+          "width_deg": 6.48,
+          "median_range_m": 0.06037526577711105,
+          "min_range_m": -1.0,
+          "beams": 10
+        },
+        {
+          "start_deg": 165.6,
+          "end_deg": 178.56,
+          "width_deg": 12.96,
+          "median_range_m": 0.06071725860238075,
+          "min_range_m": 0.05879972130060196,
+          "beams": 19
+        }
+      ],
+      "total_occluded_deg": 38.88,
+      "governor_forward_intrusion": true
+    },
+    {
+      "pan": 0.0,
+      "raise": 0.2,
+      "elbow": 1.099,
+      "sectors": [
+        {
+          "start_deg": -180.0,
+          "end_deg": -170.64,
+          "width_deg": 9.36,
+          "median_range_m": 0.11563625186681747,
+          "min_range_m": -1.0,
+          "beams": 14
+        },
+        {
+          "start_deg": -138.96,
+          "end_deg": -132.48,
+          "width_deg": 6.48,
+          "median_range_m": 0.06063723564147949,
+          "min_range_m": -1.0,
+          "beams": 10
+        },
+        {
+          "start_deg": -0.0,
+          "end_deg": -0.0,
+          "width_deg": 0.0,
+          "median_range_m": -1.0,
+          "min_range_m": -1.0,
+          "beams": 1
+        },
+        {
+          "start_deg": 131.04,
+          "end_deg": 138.24,
+          "width_deg": 7.2,
+          "median_range_m": 0.06032378599047661,
+          "min_range_m": -1.0,
+          "beams": 11
+        },
+        {
+          "start_deg": 169.92,
+          "end_deg": 178.56,
+          "width_deg": 8.64,
+          "median_range_m": 0.11502321064472198,
+          "min_range_m": -1.0,
+          "beams": 13
+        }
+      ],
+      "total_occluded_deg": 31.68,
+      "governor_forward_intrusion": true
+    },
+    {
+      "pan": 0.0,
+      "raise": 0.4,
+      "elbow": 0.833,
+      "sectors": [
+        {
+          "start_deg": -180.0,
+          "end_deg": -170.64,
+          "width_deg": 9.36,
+          "median_range_m": 0.11547387391328812,
+          "min_range_m": -1.0,
+          "beams": 14
+        },
+        {
+          "start_deg": -138.24,
+          "end_deg": -131.76,
+          "width_deg": 6.48,
+          "median_range_m": 0.06039152294397354,
+          "min_range_m": -1.0,
+          "beams": 10
+        },
+        {
+          "start_deg": -0.0,
+          "end_deg": -0.0,
+          "width_deg": 0.0,
+          "median_range_m": -1.0,
+          "min_range_m": -1.0,
+          "beams": 1
+        },
+        {
+          "start_deg": 131.04,
+          "end_deg": 137.52,
+          "width_deg": 6.48,
+          "median_range_m": 0.06044458970427513,
+          "min_range_m": -1.0,
+          "beams": 10
+        },
+        {
+          "start_deg": 169.92,
+          "end_deg": 178.56,
+          "width_deg": 8.64,
+          "median_range_m": 0.1152559444308281,
+          "min_range_m": -1.0,
+          "beams": 13
+        }
+      ],
+      "total_occluded_deg": 30.96,
+      "governor_forward_intrusion": true
+    },
+    {
+      "pan": 0.0,
+      "raise": 0.6,
+      "elbow": 0.566,
+      "sectors": [
+        {
+          "start_deg": -180.0,
+          "end_deg": -171.36,
+          "width_deg": 8.64,
+          "median_range_m": 0.11531311273574829,
+          "min_range_m": -1.0,
+          "beams": 13
+        },
+        {
+          "start_deg": -138.96,
+          "end_deg": -132.48,
+          "width_deg": 6.48,
+          "median_range_m": 0.06037747859954834,
+          "min_range_m": -1.0,
+          "beams": 10
+        },
+        {
+          "start_deg": 131.04,
+          "end_deg": 137.52,
+          "width_deg": 6.48,
+          "median_range_m": 0.06035523861646652,
+          "min_range_m": -1.0,
+          "beams": 10
+        },
+        {
+          "start_deg": 169.92,
+          "end_deg": 178.56,
+          "width_deg": 8.64,
+          "median_range_m": 0.11539364606142044,
+          "min_range_m": -1.0,
+          "beams": 13
+        }
+      ],
+      "total_occluded_deg": 30.24,
+      "governor_forward_intrusion": false
+    },
+    {
+      "pan": 0.0,
+      "raise": 0.8,
+      "elbow": 0.3,
+      "sectors": [
+        {
+          "start_deg": -180.0,
+          "end_deg": -170.64,
+          "width_deg": 9.36,
+          "median_range_m": 0.11546633392572403,
+          "min_range_m": -1.0,
+          "beams": 14
+        },
+        {
+          "start_deg": -138.24,
+          "end_deg": -131.76,
+          "width_deg": 6.48,
+          "median_range_m": 0.06067780405282974,
+          "min_range_m": -1.0,
+          "beams": 10
+        },
+        {
+          "start_deg": 131.04,
+          "end_deg": 137.52,
+          "width_deg": 6.48,
+          "median_range_m": 0.06048688665032387,
+          "min_range_m": -1.0,
+          "beams": 10
+        },
+        {
+          "start_deg": 169.92,
+          "end_deg": 178.56,
+          "width_deg": 8.64,
+          "median_range_m": 0.11544901132583618,
+          "min_range_m": -1.0,
+          "beams": 13
+        }
+      ],
+      "total_occluded_deg": 30.96,
+      "governor_forward_intrusion": false
+    },
+    {
+      "pan": 0.45,
+      "raise": 0.0,
+      "elbow": 1.366,
+      "sectors": [
+        {
+          "start_deg": -180.0,
+          "end_deg": -170.64,
+          "width_deg": 9.36,
+          "median_range_m": 0.1100061908364296,
+          "min_range_m": -1.0,
+          "beams": 14
+        },
+        {
+          "start_deg": -138.96,
+          "end_deg": -132.48,
+          "width_deg": 6.48,
+          "median_range_m": 0.06032746285200119,
+          "min_range_m": -1.0,
+          "beams": 10
+        },
+        {
+          "start_deg": -0.0,
+          "end_deg": -0.0,
+          "width_deg": 0.0,
+          "median_range_m": -1.0,
+          "min_range_m": -1.0,
+          "beams": 1
+        },
+        {
+          "start_deg": 131.76,
+          "end_deg": 138.24,
+          "width_deg": 6.48,
+          "median_range_m": 0.06052834540605545,
+          "min_range_m": -1.0,
+          "beams": 10
+        },
+        {
+          "start_deg": 148.32,
+          "end_deg": 178.56,
+          "width_deg": 30.24,
+          "median_range_m": 0.07301977276802063,
+          "min_range_m": -1.0,
+          "beams": 43
+        }
+      ],
+      "total_occluded_deg": 52.56,
+      "governor_forward_intrusion": true
+    },
+    {
+      "pan": 0.45,
+      "raise": 0.2,
+      "elbow": 1.099,
+      "sectors": [
+        {
+          "start_deg": -180.0,
+          "end_deg": -169.92,
+          "width_deg": 10.08,
+          "median_range_m": 0.10960602015256882,
+          "min_range_m": -1.0,
+          "beams": 15
+        },
+        {
+          "start_deg": -138.96,
+          "end_deg": -131.76,
+          "width_deg": 7.2,
+          "median_range_m": 0.06035797297954559,
+          "min_range_m": -1.0,
+          "beams": 11
+        },
+        {
+          "start_deg": 131.04,
+          "end_deg": 137.52,
+          "width_deg": 6.48,
+          "median_range_m": 0.06072194501757622,
+          "min_range_m": -1.0,
+          "beams": 10
+        },
+        {
+          "start_deg": 167.76,
+          "end_deg": 178.56,
+          "width_deg": 10.8,
+          "median_range_m": 0.12067053467035294,
+          "min_range_m": -1.0,
+          "beams": 16
+        }
+      ],
+      "total_occluded_deg": 34.56,
+      "governor_forward_intrusion": false
+    },
+    {
+      "pan": 0.45,
+      "raise": 0.4,
+      "elbow": 0.833,
+      "sectors": [
+        {
+          "start_deg": -180.0,
+          "end_deg": -169.92,
+          "width_deg": 10.08,
+          "median_range_m": 0.10992570966482162,
+          "min_range_m": -1.0,
+          "beams": 15
+        },
+        {
+          "start_deg": -138.24,
+          "end_deg": -131.76,
+          "width_deg": 6.48,
+          "median_range_m": 0.06045735627412796,
+          "min_range_m": -1.0,
+          "beams": 10
+        },
+        {
+          "start_deg": -0.0,
+          "end_deg": -0.0,
+          "width_deg": 0.0,
+          "median_range_m": -1.0,
+          "min_range_m": -1.0,
+          "beams": 1
+        },
+        {
+          "start_deg": 131.04,
+          "end_deg": 138.24,
+          "width_deg": 7.2,
+          "median_range_m": 0.06044665724039078,
+          "min_range_m": -1.0,
+          "beams": 11
+        },
+        {
+          "start_deg": 167.76,
+          "end_deg": 178.56,
+          "width_deg": 10.8,
+          "median_range_m": 0.12038788944482803,
+          "min_range_m": -1.0,
+          "beams": 16
+        }
+      ],
+      "total_occluded_deg": 34.56,
+      "governor_forward_intrusion": true
+    },
+    {
+      "pan": 0.45,
+      "raise": 0.6,
+      "elbow": 0.566,
+      "sectors": [
+        {
+          "start_deg": -180.0,
+          "end_deg": -169.92,
+          "width_deg": 10.08,
+          "median_range_m": 0.11055084317922592,
+          "min_range_m": -1.0,
+          "beams": 15
+        },
+        {
+          "start_deg": -138.96,
+          "end_deg": -131.76,
+          "width_deg": 7.2,
+          "median_range_m": 0.06047988310456276,
+          "min_range_m": -1.0,
+          "beams": 11
+        },
+        {
+          "start_deg": -0.0,
+          "end_deg": -0.0,
+          "width_deg": 0.0,
+          "median_range_m": -1.0,
+          "min_range_m": -1.0,
+          "beams": 1
+        },
+        {
+          "start_deg": 131.04,
+          "end_deg": 138.24,
+          "width_deg": 7.2,
+          "median_range_m": 0.06053033843636513,
+          "min_range_m": -1.0,
+          "beams": 11
+        },
+        {
+          "start_deg": 167.76,
+          "end_deg": 178.56,
+          "width_deg": 10.8,
+          "median_range_m": 0.12031885981559753,
+          "min_range_m": -1.0,
+          "beams": 16
+        }
+      ],
+      "total_occluded_deg": 35.28,
+      "governor_forward_intrusion": true
+    },
+    {
+      "pan": 0.45,
+      "raise": 0.8,
+      "elbow": 0.3,
+      "sectors": [
+        {
+          "start_deg": -180.0,
+          "end_deg": -170.64,
+          "width_deg": 9.36,
+          "median_range_m": 0.11224356293678284,
+          "min_range_m": -1.0,
+          "beams": 14
+        },
+        {
+          "start_deg": -138.96,
+          "end_deg": -132.48,
+          "width_deg": 6.48,
+          "median_range_m": 0.06036271154880524,
+          "min_range_m": -1.0,
+          "beams": 10
+        },
+        {
+          "start_deg": 131.04,
+          "end_deg": 137.52,
+          "width_deg": 6.48,
+          "median_range_m": 0.060367148369550705,
+          "min_range_m": -1.0,
+          "beams": 10
+        },
+        {
+          "start_deg": 167.76,
+          "end_deg": 178.56,
+          "width_deg": 10.8,
+          "median_range_m": 0.1205158606171608,
+          "min_range_m": -1.0,
+          "beams": 16
+        }
+      ],
+      "total_occluded_deg": 33.12,
+      "governor_forward_intrusion": false
+    },
+    {
+      "pan": 0.9,
+      "raise": 0.0,
+      "elbow": 1.366,
+      "sectors": [
+        {
+          "start_deg": -180.0,
+          "end_deg": -169.2,
+          "width_deg": 10.8,
+          "median_range_m": 0.12030373513698578,
+          "min_range_m": -1.0,
+          "beams": 16
+        },
+        {
+          "start_deg": -138.96,
+          "end_deg": -131.76,
+          "width_deg": 7.2,
+          "median_range_m": 0.06047594174742699,
+          "min_range_m": -1.0,
+          "beams": 11
+        },
+        {
+          "start_deg": 131.76,
+          "end_deg": 138.24,
+          "width_deg": 6.48,
+          "median_range_m": 0.06017570570111275,
+          "min_range_m": -1.0,
+          "beams": 10
+        },
+        {
+          "start_deg": 146.16,
+          "end_deg": 178.56,
+          "width_deg": 32.4,
+          "median_range_m": 0.09668689221143723,
+          "min_range_m": -1.0,
+          "beams": 46
+        }
+      ],
+      "total_occluded_deg": 56.88,
+      "governor_forward_intrusion": false
+    },
+    {
+      "pan": 0.9,
+      "raise": 0.2,
+      "elbow": 1.099,
+      "sectors": [
+        {
+          "start_deg": -180.0,
+          "end_deg": -169.2,
+          "width_deg": 10.8,
+          "median_range_m": 0.12076340615749359,
+          "min_range_m": -1.0,
+          "beams": 16
+        },
+        {
+          "start_deg": -138.96,
+          "end_deg": -132.48,
+          "width_deg": 6.48,
+          "median_range_m": 0.06035829707980156,
+          "min_range_m": -1.0,
+          "beams": 10
+        },
+        {
+          "start_deg": -0.0,
+          "end_deg": -0.0,
+          "width_deg": 0.0,
+          "median_range_m": -1.0,
+          "min_range_m": -1.0,
+          "beams": 1
+        },
+        {
+          "start_deg": 131.76,
+          "end_deg": 138.24,
+          "width_deg": 6.48,
+          "median_range_m": 0.060655031353235245,
+          "min_range_m": -1.0,
+          "beams": 10
+        },
+        {
+          "start_deg": 169.2,
+          "end_deg": 178.56,
+          "width_deg": 9.36,
+          "median_range_m": 0.11982112377882004,
+          "min_range_m": -1.0,
+          "beams": 14
+        }
+      ],
+      "total_occluded_deg": 33.12,
+      "governor_forward_intrusion": true
+    },
+    {
+      "pan": 0.9,
+      "raise": 0.4,
+      "elbow": 0.833,
+      "sectors": [
+        {
+          "start_deg": -180.0,
+          "end_deg": -168.48,
+          "width_deg": 11.52,
+          "median_range_m": 0.12022075057029724,
+          "min_range_m": -1.0,
+          "beams": 17
+        },
+        {
+          "start_deg": -138.24,
+          "end_deg": -132.48,
+          "width_deg": 5.76,
+          "median_range_m": 0.06017111986875534,
+          "min_range_m": -1.0,
+          "beams": 9
+        },
+        {
+          "start_deg": 131.04,
+          "end_deg": 137.52,
+          "width_deg": 6.48,
+          "median_range_m": 0.06074228510260582,
+          "min_range_m": -1.0,
+          "beams": 10
+        },
+        {
+          "start_deg": 168.48,
+          "end_deg": 178.56,
+          "width_deg": 10.08,
+          "median_range_m": 0.11920447647571564,
+          "min_range_m": -1.0,
+          "beams": 15
+        }
+      ],
+      "total_occluded_deg": 33.84,
+      "governor_forward_intrusion": false
+    },
+    {
+      "pan": 0.9,
+      "raise": 0.6,
+      "elbow": 0.566,
+      "sectors": [
+        {
+          "start_deg": -180.0,
+          "end_deg": -169.2,
+          "width_deg": 10.8,
+          "median_range_m": 0.12041734158992767,
+          "min_range_m": -1.0,
+          "beams": 16
+        },
+        {
+          "start_deg": -138.96,
+          "end_deg": -132.48,
+          "width_deg": 6.48,
+          "median_range_m": 0.06072535738348961,
+          "min_range_m": -1.0,
+          "beams": 10
+        },
+        {
+          "start_deg": -0.0,
+          "end_deg": -0.0,
+          "width_deg": 0.0,
+          "median_range_m": -1.0,
+          "min_range_m": -1.0,
+          "beams": 1
+        },
+        {
+          "start_deg": 131.76,
+          "end_deg": 138.24,
+          "width_deg": 6.48,
+          "median_range_m": 0.06042501702904701,
+          "min_range_m": -1.0,
+          "beams": 10
+        },
+        {
+          "start_deg": 169.2,
+          "end_deg": 178.56,
+          "width_deg": 9.36,
+          "median_range_m": 0.1197485476732254,
+          "min_range_m": -1.0,
+          "beams": 14
+        }
+      ],
+      "total_occluded_deg": 33.12,
+      "governor_forward_intrusion": true
+    },
+    {
+      "pan": 0.9,
+      "raise": 0.8,
+      "elbow": 0.3,
+      "sectors": [
+        {
+          "start_deg": -180.0,
+          "end_deg": -169.2,
+          "width_deg": 10.8,
+          "median_range_m": 0.12042196094989777,
+          "min_range_m": -1.0,
+          "beams": 16
+        },
+        {
+          "start_deg": -138.96,
+          "end_deg": -132.48,
+          "width_deg": 6.48,
+          "median_range_m": 0.06044914200901985,
+          "min_range_m": -1.0,
+          "beams": 10
+        },
+        {
+          "start_deg": -0.0,
+          "end_deg": -0.0,
+          "width_deg": 0.0,
+          "median_range_m": -1.0,
+          "min_range_m": -1.0,
+          "beams": 1
+        },
+        {
+          "start_deg": 131.76,
+          "end_deg": 138.24,
+          "width_deg": 6.48,
+          "median_range_m": 0.060503844171762466,
+          "min_range_m": -1.0,
+          "beams": 10
+        },
+        {
+          "start_deg": 169.2,
+          "end_deg": 178.56,
+          "width_deg": 9.36,
+          "median_range_m": 0.11950525641441345,
+          "min_range_m": -1.0,
+          "beams": 14
+        }
+      ],
+      "total_occluded_deg": 33.12,
+      "governor_forward_intrusion": true
+    }
+  ],
+  "forward_intrusion_poses": [
+    {
+      "pan": -0.9,
+      "raise": 0.0
+    },
+    {
+      "pan": -0.9,
+      "raise": 0.8
+    },
+    {
+      "pan": -0.45,
+      "raise": 0.4
+    },
+    {
+      "pan": -0.45,
+      "raise": 0.8
+    },
+    {
+      "pan": 0.0,
+      "raise": 0.0
+    },
+    {
+      "pan": 0.0,
+      "raise": 0.2
+    },
+    {
+      "pan": 0.0,
+      "raise": 0.4
+    },
+    {
+      "pan": 0.45,
+      "raise": 0.0
+    },
+    {
+      "pan": 0.45,
+      "raise": 0.4
+    },
+    {
+      "pan": 0.45,
+      "raise": 0.6
+    },
+    {
+      "pan": 0.9,
+      "raise": 0.2
+    },
+    {
+      "pan": 0.9,
+      "raise": 0.6
+    },
+    {
+      "pan": 0.9,
+      "raise": 0.8
+    }
+  ],
+  "note": "[sim-predicted] \u2014 the twin authors its own lidar frame (A15); pose-grid map, static robot, empty arena"
+}

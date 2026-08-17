@@ -93,6 +93,28 @@ def main():
         print('FAIL: arm/enable service missing — isaac session up?')
         return 1
     n.enable(True)
+
+    # CLEAR-SPACE GUARD (added after the first run produced garbage): the
+    # 0.30 m self-hit criterion assumes nothing legitimate is that close —
+    # a robot parked near a wall (e.g. after a G4' polygon) makes room
+    # geometry look like self-occlusion. The stow pose must reproduce
+    # roughly the banked mask before the grid is worth sampling.
+    n.cmd(STOW)
+    n.spin(SETTLE_S)
+    n.acc = new_accumulator()
+    n.spin(SAMPLE_S)
+    baseline = sectors_from_beams(n.acc)
+    n.acc = None
+    base_total = total_occluded_deg(baseline)
+    if base_total > 60.0 or forward_intrusion(baseline):
+        print(f'ABORT: stow baseline shows {base_total:.1f} deg occluded'
+              f'{" + forward-arc hits" if forward_intrusion(baseline) else ""}'
+              ' — the robot is NOT in clear space (respawn the twin at the '
+              'arena origin; do not run G9 after a driving experiment).')
+        n.enable(False)
+        return 1
+    print(f'clear-space guard: stow baseline {base_total:.1f} deg — OK')
+
     rows = []
     t_start = time.monotonic()
     for pan in PANS:

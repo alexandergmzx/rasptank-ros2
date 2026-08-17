@@ -1,0 +1,91 @@
+[
+  {
+    "label": "rebuild-20260816 mesh(run2) vs primitives; run1 showed the intermittent 0deg single-beam artifact (predates the mesh: present on the old asset, absent in this session's primitives pass) - untriaged, unmasked, not mesh-attributable",
+    "verdict": {
+      "pass": true,
+      "detail": [
+        "all edges within tolerance"
+      ],
+      "total_reference_deg": 40.32,
+      "total_candidate_deg": 41.04
+    },
+    "primitives": {
+      "sectors": [
+        {
+          "start_deg": -180.0,
+          "end_deg": -166.32,
+          "width_deg": 13.68,
+          "median_range_m": 0.060441792011260986,
+          "min_range_m": -1.0,
+          "beams": 20
+        },
+        {
+          "start_deg": -138.96,
+          "end_deg": -131.76,
+          "width_deg": 7.2,
+          "median_range_m": 0.060283079743385315,
+          "min_range_m": -1.0,
+          "beams": 11
+        },
+        {
+          "start_deg": 131.04,
+          "end_deg": 137.52,
+          "width_deg": 6.48,
+          "median_range_m": 0.06054107844829559,
+          "min_range_m": -1.0,
+          "beams": 10
+        },
+        {
+          "start_deg": 165.6,
+          "end_deg": 178.56,
+          "width_deg": 12.96,
+          "median_range_m": 0.06062072888016701,
+          "min_range_m": -1.0,
+          "beams": 19
+        }
+      ],
+      "beams_per_scan": 499,
+      "self_range": 0.3,
+      "total_occluded_deg": 40.32
+    },
+    "mesh": {
+      "sectors": [
+        {
+          "start_deg": -180.0,
+          "end_deg": -166.32,
+          "width_deg": 13.68,
+          "median_range_m": 0.060570549219846725,
+          "min_range_m": -1.0,
+          "beams": 20
+        },
+        {
+          "start_deg": -138.96,
+          "end_deg": -131.76,
+          "width_deg": 7.2,
+          "median_range_m": 0.06050771474838257,
+          "min_range_m": -1.0,
+          "beams": 11
+        },
+        {
+          "start_deg": 131.04,
+          "end_deg": 138.24,
+          "width_deg": 7.2,
+          "median_range_m": 0.06032199785113335,
+          "min_range_m": -1.0,
+          "beams": 11
+        },
+        {
+          "start_deg": 165.6,
+          "end_deg": 178.56,
+          "width_deg": 12.96,
+          "median_range_m": 0.06036660075187683,
+          "min_range_m": -1.0,
+          "beams": 19
+        }
+      ],
+      "beams_per_scan": 499,
+      "self_range": 0.3,
+      "total_occluded_deg": 41.04
+    }
+  }
+]
