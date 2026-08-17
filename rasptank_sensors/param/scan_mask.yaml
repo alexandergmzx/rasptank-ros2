@@ -1,9 +1,16 @@
 # Occlusion mask for the front-mounted RPLIDAR C1 — [sim-predicted], NOT MEASURED.
 #
-# Source: G3 (Isaac twin, static robot, empty arena, 2026-08-08) via
-# tools/check_twin_occlusion.py; table in fleet architecture.md §9b. These
-# numbers come from the twin's [estimate]-dimensioned post/arm geometry, so
-# they inherit that estimate. OI-02 stays OPEN until P1.
+# Source: G3' (Isaac twin REBUILD, static robot, empty arena, 2026-08-16)
+# via tools/check_twin_occlusion.py — the articulated-arm asset at its STOW
+# configuration (arm_poses.yaml), scan plane at the corrected 0.10 m above
+# ground; sector edges are the WIDEST of 3 consecutive runs (each edge
+# repeatable within 1 beam ~0.72 deg), and gate G10 first proved the
+# cosmetic chassis mesh adds NO sector (rasptank_twin/g10_mesh_intrusion
+# .json). Supersedes the session-5 G3 numbers (46.9 deg masked): the
+# articulated stow's near edge sits ~25 mm further aft than the retired
+# arm_stowed box, narrowing the arm sectors ~3 deg/side. These numbers
+# still come from [estimate]-dimensioned geometry, so they inherit that
+# estimate. OI-02 stays OPEN until P1.
 #
 # REPLACEMENT PROCEDURE (P1, retires the ANGULAR half of OI-02):
 #   1. Robot static in a known room, arm stowed. Record a bag of <ns>/scan.
@@ -25,11 +32,17 @@
 # span AND the range window — a post is masked without blinding the full
 # bearing behind it (research-log 2026-08-07). range_max 0.30 m is the
 # self-hit criterion the G3 instrument used (posts/arm sit within ~0.17 m of
-# the lidar axis [twin geometry, estimate]; nothing legitimate is that close).
+# the lidar axis [twin geometry, estimate]; nothing legitimate is that
+# close). G3' note: the rebuilt asset's sectors carry FINITE ~0.06 m median
+# self-hit returns (the corrected scan-plane height), comfortably inside
+# the 0.30 m window.
 #
-# The G3 "unexplained single beam at ≈0.0°" is deliberately NOT masked: it is
+# The "unexplained single beam at ≈0.0°" is deliberately NOT masked: it is
 # [sim artifact, untriaged], and masking straight-ahead on an untriaged
-# artifact would put a hole in the governor's forward sector.
+# artifact would put a hole in the governor's forward sector. G3' update
+# (2026-08-16): now INTERMITTENT — 1 of 3 mesh-asset runs, 0 of 1
+# primitives run, present on the old asset; predates the mesh, still
+# untriaged.
 #
 # Angles: radians (laser_filters API), sensor frame; degrees in comments.
 /**:
@@ -38,8 +51,8 @@
       name: arm_stowed_port
       type: laser_filters/LaserScanSectorFilter
       params:
-        angle_min: 2.8274      # 162.0 deg  [sim-predicted]
-        angle_max: 3.1171      # 178.6 deg  [sim-predicted]
+        angle_min: 2.8903      # 165.6 deg  [sim-predicted, G3' 2026-08-16]
+        angle_max: 3.1171      # 178.6 deg  [sim-predicted, G3' 2026-08-16]
         range_min: 0.0
         range_max: 0.30        # m [sim-predicted self-hit criterion]
         clear_inside: true
@@ -48,8 +61,8 @@
       name: arm_stowed_starboard    # the stowed arm crosses the +/-180 seam
       type: laser_filters/LaserScanSectorFilter
       params:
-        angle_min: -3.1416     # -180.0 deg [sim-predicted]
-        angle_max: -2.8519     # -163.4 deg [sim-predicted]
+        angle_min: -3.1416     # -180.0 deg [sim-predicted, G3' 2026-08-16]
+        angle_max: -2.9025     # -166.3 deg [sim-predicted, G3' 2026-08-16]
         range_min: 0.0
         range_max: 0.30
         clear_inside: true
@@ -58,8 +71,8 @@
       name: post_aft_left
       type: laser_filters/LaserScanSectorFilter
       params:
-        angle_min: 2.2864      # 131.0 deg  [sim-predicted]
-        angle_max: 2.4121      # 138.2 deg  [sim-predicted]
+        angle_min: 2.2864      # 131.0 deg  [sim-predicted, G3' 2026-08-16 — unchanged from G3]
+        angle_max: 2.4121      # 138.2 deg  [sim-predicted, G3' 2026-08-16 — unchanged from G3]
         range_min: 0.0
         range_max: 0.30
         clear_inside: true
@@ -68,8 +81,8 @@
       name: post_aft_right
       type: laser_filters/LaserScanSectorFilter
       params:
-        angle_min: -2.4260     # -139.0 deg [sim-predicted]
-        angle_max: -2.3126     # -132.5 deg [sim-predicted]
+        angle_min: -2.4260     # -139.0 deg [sim-predicted, G3' 2026-08-16 — unchanged from G3]
+        angle_max: -2.3003     # -131.8 deg [sim-predicted, G3' 2026-08-16]
         range_min: 0.0
         range_max: 0.30
         clear_inside: true
