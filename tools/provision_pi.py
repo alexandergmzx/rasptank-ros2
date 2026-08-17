@@ -15,7 +15,7 @@ Two kinds of phases, honestly separated:
     diff and a read-back verify. They run against ANY target directory, which
     is what makes this tool testable without a Pi
     (rasptank_bringup/test/test_provision_pi.py runs them against a temp dir).
-  * COMMAND phases (ros, src, build, enable) are apt/git/colcon/systemctl
+  * COMMAND phases (ros, src, build, units) are apt/git/colcon/systemctl
     invocations. They execute ONLY when --target is / (i.e. running on the
     actual Pi) and never under --dry-run; anywhere else they PRINT what they
     would run and are recorded as skipped-with-reason. A provisioning script
@@ -42,6 +42,14 @@ REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ONBOARD_PACKAGES = ['rasptank_base', 'rasptank_sensors',
                     'rasptank_safety', 'rasptank_bringup']
 WS = 'home/rasptank/rasptank_ws'                 # relative to target root
+
+# What the Pi deploys. Branch-pinned by owner decision 2026-08-17: the
+# twin-rebuild merge to main is a parked morning-review item, and the Pi
+# needs the rebuilt packages (G3' mask sectors) today. Flip REPO_BRANCH to
+# 'main' when that merge lands. (Owner was previously the nonexistent
+# 'alexander-gomez' — day0 runbook §0 finding; the src phase 404'd.)
+REPO_URL = 'https://github.com/alexandergmzx/rasptank-ros2.git'
+REPO_BRANCH = 'twin-rebuild-2026-08-16'
 
 # Paths (relative to target) this tool must NEVER overwrite once they exist.
 PRESERVE = [
@@ -234,8 +242,7 @@ def phase_ros(ctx):
 def phase_src(ctx):
     run_commands(ctx, 'src', [
         # The Pi is a deploy target, not a workspace (D-03): shallow clones only.
-        ['git', 'clone', '--depth', '1',
-         'https://github.com/alexander-gomez/rasptank-ros2.git',
+        ['git', 'clone', '--depth', '1', '--branch', REPO_BRANCH, REPO_URL,
          f'/{WS}/src/rasptank-ros2'],
         # sllidar_ros2 is not in rosdistro (OI-09): source-built here.
         # NOT pinned (audit finding M-13, 2026-08-09 — corrected from a
@@ -252,9 +259,15 @@ def phase_src(ctx):
 
 def phase_build(ctx):
     run_commands(ctx, 'build', [
+        # Memory governor (day0 runbook §0): 512 MB total — default colcon
+        # parallelism compiling sllidar_ros2 (C++) would very likely OOM even
+        # with zram [estimate — the OI-09 build measurement decides]. -j1 +
+        # sequential is slow but bounded; the runbook's temporary-swapfile
+        # fallback covers the case where even this thrashes.
         ['bash', '-lc',
          f'. /opt/ros/jazzy/setup.sh && cd /{WS} && '
-         f'colcon build --symlink-install --packages-select '
+         f'MAKEFLAGS=-j1 colcon build --symlink-install '
+         f'--executor sequential --packages-select '
          f'{" ".join(ONBOARD_PACKAGES)} sllidar_ros2'],
     ])
 
@@ -280,7 +293,8 @@ def phase_update(ctx):
         ['git', '-C', f'/{WS}/src/rasptank-ros2', 'pull', '--ff-only'],
         ['bash', '-lc',
          f'. /opt/ros/jazzy/setup.sh && cd /{WS} && '
-         f'colcon build --symlink-install --packages-select '
+         f'MAKEFLAGS=-j1 colcon build --symlink-install '
+         f'--executor sequential --packages-select '
          f'{" ".join(ONBOARD_PACKAGES)}'],
         ['systemctl', 'restart', 'rasptank-safety.service',
          'rasptank-bringup.service'],

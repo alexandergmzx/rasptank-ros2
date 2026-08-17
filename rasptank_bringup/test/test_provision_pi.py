@@ -120,6 +120,33 @@ def test_preserved_calibration_is_never_written(tmp_path, monkeypatch):
     assert any('PRESERVED' in a for _, a, _ in report.rows)
 
 
+def test_src_clone_owner_and_branch_pin(tmp_path, capsys):
+    # Day 0 runbook §0: the clone owner was the nonexistent 'alexander-gomez'
+    # — the src phase would 404 on the Pi, discovered only at the bench.
+    # The branch pin is the owner's 2026-08-17 decision (the Pi deploys the
+    # rebuild branch until the merge to main lands).
+    assert run(tmp_path, '--only', 'src') == 0
+    out = capsys.readouterr().out
+    assert 'alexander-gomez' not in out
+    assert prov.REPO_URL == \
+        'https://github.com/alexandergmzx/rasptank-ros2.git'
+    assert f'--branch {prov.REPO_BRANCH} {prov.REPO_URL}' in out
+    assert 'https://github.com/Slamtec/sllidar_ros2.git' in out
+
+
+def test_build_has_memory_governor(tmp_path, capsys):
+    # Day 0 runbook §0: default colcon parallelism compiling sllidar_ros2 on
+    # 512 MB would very likely OOM even with zram. Both build paths (full
+    # provision and --update) must carry the governor.
+    assert run(tmp_path, '--only', 'build') == 0
+    out = capsys.readouterr().out
+    assert 'MAKEFLAGS=-j1' in out and '--executor sequential' in out
+    capsys.readouterr()
+    assert run(tmp_path, '--update') == 0
+    out = capsys.readouterr().out
+    assert 'MAKEFLAGS=-j1' in out and '--executor sequential' in out
+
+
 def test_unknown_phase_is_an_error(tmp_path):
     with pytest.raises(SystemExit):
         run(tmp_path, '--only', 'sudo-make-me-a-robot')
