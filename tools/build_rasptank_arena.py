@@ -44,21 +44,86 @@ ROBOT_PRIM = '/World/Robot'
 # C1 contract [vendor claim] — the same figures rasptank_sim publishes.
 C1_BEAMS, C1_HZ = 500, 10
 C1_RANGE = (0.05, 12.0)
-# laser_frame offset from base_link, from rasptank_description [estimate, P1].
-C1_XYZ = (0.08, 0.0, 0.10)
+# laser_frame offset from base_link, from rasptank_description. z: the scan
+# plane is 0.10 m above GROUND [measured, hand tape 2026-08-11] = 0.05 rel
+# base_link (ride height 0.05 [estimate]) — the rebuild's frame-conflation
+# fix; the pre-rebuild 0.10-rel value put the plane 0.15 m above the floor.
+# x=0.08 stays [estimate] (P1 measures; ADR 0027's degenerate axis).
+C1_XYZ = (0.08, 0.0, 0.05)
 
 WHEELS = [f'wheel_{s}_{i}_joint' for s in 'lr' for i in range(1, 5)]
 WHEEL_R, LY = 0.025, 0.082          # [estimate], matches the twin xacro
 
+# The arm joints the rebuild articulates (description arm.xacro). The mimic
+# jaw imports as a plain revolute (Isaac's importer has no <mimic>); it gets
+# the mirrored target here and the runner mirrors it live.
+ARM_JOINTS = ['arm_base_joint', 'shoulder_joint', 'elbow_joint',
+              'gripper_joint', 'gripper_mimic_joint', 'camera_tilt_joint']
+ARM_POSES_YAML = os.path.join(
+    REPO, 'rasptank_description', 'config', 'arm_poses.yaml')
+# Position-drive gains [estimate — sim-tuning values, never servo claims;
+# a post-P4 bench step-response replaces them with [measured] fits]. USD
+# angular drives speak DEGREES.
+ARM_DRIVE_STIFFNESS = 1000.0
+ARM_DRIVE_DAMPING = 100.0
+
+
+def load_stow():
+    """Stow targets from arm_poses.yaml, mimic expanded. Radians in, and the
+    caller converts to degrees at the USD boundary."""
+    import yaml
+    with open(ARM_POSES_YAML) as f:
+        stow = yaml.safe_load(f)['stow']
+    stow = dict(stow)
+    stow['gripper_mimic_joint'] = -1.0 * stow.get('gripper_joint', 0.0)
+    return stow
+
+
+def author_arm_drives(stage, robot_root, UsdPhysics, say):
+    """Post-pass: the importer only supports ONE global drive type (velocity,
+    for the wheels), so the arm joints' position drives are authored here —
+    stiffness>0 = position mode, targetPosition = STOW so a bare arena
+    settles at stow and G3'/G10 run without any runner motion. Returns the
+    number of arm joints found; the caller gates on it."""
+    from pxr import Usd
+    stow = load_stow()
+    found = 0
+    for prim in Usd.PrimRange(stage.GetPrimAtPath(robot_root)):
+        name = prim.GetName()
+        if name not in ARM_JOINTS:
+            continue
+        if not prim.IsA(UsdPhysics.RevoluteJoint):
+            say(f'  arm drive SKIP {name}: not a revolute joint prim')
+            continue
+        drive = UsdPhysics.DriveAPI.Apply(prim, 'angular')
+        drive.CreateTypeAttr('force')
+        drive.CreateStiffnessAttr(ARM_DRIVE_STIFFNESS)
+        drive.CreateDampingAttr(ARM_DRIVE_DAMPING)
+        drive.CreateTargetPositionAttr(math.degrees(stow.get(name, 0.0)))
+        found += 1
+        say(f'  arm drive: {name} position mode, target '
+            f'{math.degrees(stow.get(name, 0.0)):+.1f} deg (stow)')
+    return found
+
 
 def main():
+    global ROBOT_USD, ARENA_USD
     ap = argparse.ArgumentParser()
     ap.add_argument('--size', type=float, default=4.0)
     ap.add_argument('--wall-height', type=float, default=0.4)
     ap.add_argument('--friction', type=float, default=0.6)
     ap.add_argument('--gui', action='store_true')
     ap.add_argument('--no-verify', dest='verify', action='store_false', default=True)
+    ap.add_argument('--robot-usd', default=ROBOT_USD,
+                    help='robot asset to reference (G10 builds the '
+                         'chassis_visual:=primitive variant side by side)')
+    ap.add_argument('--arena-out', default=ARENA_USD,
+                    help='arena output path (G10 keeps both; the runner picks '
+                         'via RASPTANK_ARENA_USD)')
     args = ap.parse_args()
+    # AddReference on the in-memory stage cannot resolve relative asset
+    # paths (anonymous root layer) — absolutize whatever the CLI gave us.
+    ROBOT_USD, ARENA_USD = os.path.abspath(args.robot_usd), os.path.abspath(args.arena_out)
 
     if not os.path.exists(ROBOT_USD):
         sys.exit(f'robot USD missing: {ROBOT_USD}\n  run urdf_to_usd.py first '
@@ -144,6 +209,14 @@ def main():
         if not lidar_path:
             return 1
 
+        say('=== arm position drives (stow targets) ===')
+        n_arm = author_arm_drives(stage, ROBOT_PRIM, UsdPhysics, say)
+        if n_arm != len(ARM_JOINTS):
+            say(f'FAIL: expected {len(ARM_JOINTS)} arm joints, drove {n_arm} — '
+                'is the USD stale? (usd/README.md: any include-closure change '
+                'mandates a rebuild)')
+            return 1
+
         stage.GetRootLayer().Export(ARENA_USD)
         say(f'arena written: {ARENA_USD}')
 
@@ -175,12 +248,35 @@ def main():
 
             x0, y0, z0, yaw0 = pose()
             say(f'  settled at z={z0:.3f} m (expect ~0.05 ride height [estimate])')
-            # +vx: all wheels positive (URDF axes +y both sides — no mirror
-            # until measured otherwise; this drive IS the measurement).
+
+            # Arm-settles-at-stow gate: the authored position drives must
+            # hold the arm at arm_poses.yaml's stow through the settle.
+            stow = load_stow()
+            qpos = art.get_joint_positions()
+            arm_err = 0.0
+            for name, target in stow.items():
+                if name in dof:
+                    arm_err = max(arm_err, abs(float(qpos[dof.index(name)]) - target))
+            say(f'  arm stow gate: max |joint - stow| = {arm_err:.3f} rad '
+                f'(tolerance 0.09 ~ 5 deg)')
+            if arm_err > 0.09:
+                say('FAIL: arm did not settle at stow — drive authoring or '
+                    'units broke (USD angular drives are DEGREES)')
+                return 1
+
+            # +vx on the WHEELS ONLY (URDF axes +y both sides — no mirror
+            # until measured otherwise; this drive IS the measurement). Arm
+            # dofs are position-driven and must NOT receive wheel velocities
+            # — the pre-rebuild all-dof assignment would fight them.
+            wheel_idx = [dof.index(w) for w in WHEELS if w in dof]
+            if len(wheel_idx) != len(WHEELS):
+                say(f'FAIL: expected {len(WHEELS)} wheel dofs, found {len(wheel_idx)}')
+                return 1
             v = 0.2 / WHEEL_R
-            vel = np.array([v] * len(dof))
+            vel = np.array([v] * len(wheel_idx))
             for _ in range(120):
-                art.apply_action(ArticulationAction(joint_velocities=vel))
+                art.apply_action(ArticulationAction(joint_velocities=vel,
+                                                    joint_indices=np.array(wheel_idx)))
                 sim.step(render=False)
                 app.update()
             x1, y1, z1, yaw1 = pose()
