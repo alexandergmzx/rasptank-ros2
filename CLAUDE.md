@@ -4,12 +4,20 @@ Adeept RaspTank Pro — ROS 2 Jazzy packages for robot2 of the two-robot fleet.
 System-level design lives in the fleet repo: `robot-fleet/docs/architecture.md`
 (decisions D-nn, open items OI-nn). This file is the robot's hard truth.
 
-**State (since session 6): everything is WRITTEN. Safety, sim and twin are
-functional and gated; the hardware-touching code — motor path, IMU driver,
-bringup, provisioning — is implemented against mockable seams and tagged
-`[implemented, UNVERIFIED on hardware]`; only `arm_bridge` remains a stub
-(post-P4). OI-06 still gates the Pi; hardware day is now a VERIFICATION
-checklist (the assumptions table below), not an implementation session.**
+**State (since the twin rebuild, 2026-08-16): everything is WRITTEN and the
+twin is REBUILT ground-up. The description is modular xacro — own-CAD visual
+meshes over measured-envelope primitive collisions, an ARTICULATED 4-joint
+arm (pan/shoulder/elbow + mimic gripper; camera tilt separate) with stow as
+a named config — and the full arm command path runs END TO END in BOTH sim
+backends (contract seam `arm/joint_cmd`/`joint_state` echo/`enable`
+interlock; gates G6–G10 green alongside the re-run G1'–G5'). Safety, sim
+and twin are functional and gated; the hardware-touching code — motor path,
+IMU driver, bringup, provisioning — is implemented against mockable seams
+and tagged `[implemented, UNVERIFIED on hardware]`; the Pi's `arm_bridge`
+remains the one stub (post-P4; its contract logic already exists tested in
+`rasptank_base.arm_model`). OI-06 still gates the Pi; hardware day is a
+VERIFICATION checklist (the assumptions table below), not an implementation
+session.**
 
 Tag legend (a number without provenance is a bug):
 
@@ -95,12 +103,18 @@ Simulation numbers validate the STACK, never the robot.
   IMU data.
 - **The lidar's view is occluded by 3 arm-support posts + the stowed arm**
   [observed]. **Sector angles are still NOT MEASURED on hardware** (OI-02
-  OPEN); since session 6 `rasptank_sensors/param/scan_mask.yaml` carries
-  G3's `[sim-predicted]` sectors (46.9° masked → usable FOV 313.1°), the
-  laser_filters chain runs on them in BOTH sim backends, and the in-file
-  procedure says how P1's `[bag-measured]` numbers replace them. The arm is
-  a moving occluder when raised: arm motion is INTERLOCKED during mapping
-  (D-07, confirmed with G4 numbers), not masked.
+  OPEN); since the rebuild `rasptank_sensors/param/scan_mask.yaml` carries
+  G3' `[sim-predicted 2026-08-16]` sectors from the ARTICULATED arm at its
+  stow config (41.1° masked → usable FOV 318.9°; gate G10 first proved the
+  cosmetic chassis mesh adds no sector), the laser_filters chain runs on
+  them in BOTH sim backends, and the in-file procedure says how P1's
+  `[bag-measured]` numbers replace them. The arm is a moving occluder when
+  raised: arm motion stays INTERLOCKED during mapping (D-07) — but note
+  the G4' real-arm rerun INVERTED the proxy-era degradation numbers
+  (raising the arm returns aft FOV through the range-windowed mask;
+  arm_occlusion_map.json says which poses instead intrude on the
+  governor's forward arc). D-07's status is a fleet-docs matter; the
+  interlock implementation is unchanged and starts disabled.
 - **Namespacing**: this robot is `robot2` in the existing yahboomcar_multi
   scheme — namespace as a launch arg, frames `robot2/<frame>`, `map`
   unprefixed. No parallel scheme.
@@ -117,6 +131,10 @@ Onboard (Pi), namespace `robot2`:
 | pub | `robot2/imu/health` | `std_msgs/Float32MultiArray` | 1 Hz | RELIABLE — [count, bus_errors, var gx/gy/gz]: the dead-gyro tell |
 | sub | `robot2/cmd_vel_raw` | `geometry_msgs/Twist` | ≤20 Hz | RELIABLE |
 | local | `robot2/cmd_vel` | `geometry_msgs/Twist` | 20 Hz [estimate] | RELIABLE — governor→deadman→motor_bridge, does not need to cross the link |
+| sub | `robot2/arm/joint_cmd` | `sensor_msgs/JointState` | ≤20 Hz | RELIABLE — radians, name-addressed; sim-implemented since the rebuild, hardware post-P4 |
+| pub | `robot2/arm/joint_state` | `sensor_msgs/JointState` | 5 Hz keepalive + per-command | RELIABLE — COMMANDED echo, `frame_id='commanded'` (open loop: no servo feedback); RSP's joint-state source |
+| srv | `robot2/arm/enable` | `std_srvs/SetBool` | — | starts DISABLED; freeze-in-place on disable (D-07 interlock; G8-gated in sim, OI-05 bench half open) |
+| sim | `robot2/arm/servo_target`, `robot2/sim/arm_ground_truth` | `sensor_msgs/JointState` | 50 / 20 Hz | sim-internal seam + debug truth; never cross to hardware |
 
 Ground-station side (scan matcher `robot2/odom_laser`, EKF, TF): fleet repo,
 `fleet_bringup`. The Pi broadcasts **no TF**.
@@ -144,12 +162,19 @@ contact physics under the SAME seam as rasptank_sim. Gates G1–G5 all passed
 ../yahboomcar-ros2/tools/simctl stop --domain 67
 ```
 
-Rebuild the asset after URDF changes (xacro → urdf_to_usd → arena builder;
-usd/ is gitignored, built artifacts only). The twin's scan reaches consumers
-through `twin_scan_conditioner` — Isaac FlatScan quirks (N−1 beams, −1.0
-no-returns) are normalized there, never worked around downstream. Since
-session 6 the conditioner NORMALIZES ONLY (`out_topic:=scan_conditioned`);
-masking is the laser_filters chain's job in both backends:
+Rebuild the asset after ANY include-closure change (xacro/meshes/arm_poses →
+urdf_to_usd `--no-collision-from-visuals` → arena builder; the exact
+invocations live in `rasptank_twin/usd/README.md` — written at the rebuild;
+usd/ is gitignored, built artifacts only). This mandate SUPERSEDES the
+pre-rebuild "within tolerance, not rebuilt" freeze. The arm: position
+drives authored at arena build (stow-targeted, so a bare arena settles at
+stow); `twin_arm_agent` owns the contract and feeds the runner via the
+sim-internal `servo_target` seam; physics truth on `sim/arm_ground_truth`.
+The twin's scan reaches consumers through `twin_scan_conditioner` — Isaac
+FlatScan quirks (N−1 beams, −1.0 no-returns) are normalized there, never
+worked around downstream. The conditioner NORMALIZES ONLY
+(`out_topic:=scan_conditioned`); masking is the laser_filters chain's job
+in both backends:
 
     2d:    fake_rasptank scan (raw, sectors mirrored from scan_mask.yaml)
               → laser_filters chain → scan_filtered
@@ -166,9 +191,18 @@ ros2 launch fleet_bringup robot2_sim_bringup_launch.py     # fake robot + REAL s
 ```
 
 ```bash test:auto
-./tools/check_rasptank_contract.py          # rates/QoS/frames vs the contract table
+./tools/check_rasptank_contract.py --require-arm   # rates/QoS/frames incl. arm rows
 ./tools/check_mask_active.py                # occlusion mask demonstrably active
 ./tools/test_failsafe.py --domain 69        # deadman verdict suite, isolated domain
+./tools/g6_arm_contract.py                  # arm contract parity (passive)
+./tools/g8_arm_interlock.py                 # interlock clauses vs ground truth (active)
+```
+
+```bash test:skip
+# Isaac-only arm gates (lock + isaac session; see usd/README.md):
+./tools/g7_arm_tracking.py                  # commanded-vs-physics honesty numbers
+./tools/g9_arm_envelope.py                  # pan x raise occlusion map (fresh spawn ONLY)
+./tools/g10_mesh_occlusion_diff.py --primitives a.json --mesh b.json  # mesh-intrusion
 ```
 
 ```bash test:skip
@@ -178,15 +212,20 @@ ros2 launch fleet_bringup robot2_nav_sim_launch.py
 ./tools/test_nav_governed.py    # goal via governor + mid-path override proof
 ```
 
-Measured in sim 2026-08-07: contract PASS (scan 10.0 Hz, imu 97.8 Hz,
-BEST_EFFORT); failsafe verdict-class parity with the Yahboom suite MATCH
-(latched runaway without deadman; 420–490 ms stops with it). Measured
-2026-08-08 (session 6, occlusion pipeline live): mask-active PASS in BOTH
-backends — raw self-hit evidence in all 4 sectors (2d: 24.0/24.0/10.0/9.0
-beams/rev; isaac: 23.6/24.0/9.6/8.5), **zero survivors** after the chain,
-usable FOV 313.1° [sim-predicted]; matcher on `scan_filtered` at 10.0 Hz
-(2d, matched 99/99) / 10.8 Hz (isaac); isaac SLAM map 202×203 @ 2 cm.
-Full tables: fleet repo, `docs/research-plan.md`.
+Measured in sim 2026-08-16 (twin rebuild — supersedes the session-6 block,
+which stays in git history): contract PASS both backends incl. arm rows
+(2d 10.0/10.0/100.0 + arm 5.0 Hz; isaac 9.5/9.7/47–64 + arm 5.1 Hz);
+failsafe MATCH (stops [450,460]/[510,520] ms same-day baseline);
+mask-active PASS in BOTH backends on the G3' sectors — raw evidence
+18.0/19.6–20.0/9.6–10.0/9.5–10.0 beams/rev, **zero survivors**, usable FOV
+318.9° [sim-predicted]; G5' straight 99.9%, pivot 26.8% (named finding:
+arm-chain mass); G7 step settle 0.36 s / ramp lag ~155 ms (the open-loop
+honesty numbers); G8 five interlock clauses PASS both backends; G9 25-pose
+envelope (13 poses intrude the governor forward arc); G10 mesh-intrusion
+PASS. G4' real-arm rerun: stowed 24.8 mm median vs sweeping 6.2–6.3 mm —
+DIRECTION INVERTED vs the retired proxy (methodology artifact; see
+architecture.md §9b rebuild block). Full tables: fleet repo,
+`docs/research-plan.md`.
 
 ## Quickstart (bench — [implemented, UNVERIFIED on hardware]; P0 verifies)
 
@@ -238,7 +277,11 @@ is the bench runbook.
 | A12 | laser_filters sector filter behaves on Pi/arm64 as measured on x86 [measured x86 sim only] | `scan_mask.yaml` + chain launch | `check_mask_active.py` against the real lidar (P1 bag) |
 | A13 | Unit paths `/home/rasptank/rasptank_ws`, fleet domain 20 (D-09) | `systemd/*.service` | first boot: both units active; kill bringup — deadman survives |
 | A14 | C1's ~800 mA typical spin-up current (vs 230 mA steady) survives on the freed ultrasonic port's 5 V tap [estimate — no rail current rating found for that tap; datasheet: `docs/datasheets/RPLIDAR_C1_datasheet.pdf` p.13] | wiring choice only, no driver code | power C1 from the intended tap WITH the IMU also running (bus-error check needs it up), watch for Pi brownout / MPU6050 I2C bus-error-count increments / C1 self-protection shutdown at motor-start; fallback is a verified regulated 5V/BEC supply within the C1's 4.8-5.2V input envelope, not an unqualified battery and not a code change |
-| A15 | C1 zero-angle direction and its relation to the cable exit are UNRESOLVED [unknown — not in the datasheet's mechanical section] | nothing yet; `scan_mask.yaml` sectors and any forward-arc logic will depend on it | P0, with the robot stationary: place a single object at a known bearing and read which `/robot2/scan` index it lands in. **Hardware-only.** The sim twin authors its own lidar frame and is self-consistent by construction, so no simulation result is waiting on this and no sim number is invalidated by it |
+| A15 | C1 zero-angle: **now has a [vendor datasheet] prior (2026-08-16 web research)** — Fig 2-4 p.11 documents 0° dead-ahead, CW-increasing, left-hand frame, with the cable exiting the OPPOSITE face (Fig 4-1's index mark); sllidar_ros2 flips to REP-103 CCW (`M_PI - angle`), so cable-aft mounting puts ROS 0 rad at robot +x. Still UNVERIFIED on this unit | `scan_mask.yaml` sectors and any forward-arc logic depend on it | P0, with the robot stationary: place a single object at a known bearing and read which `/robot2/scan` index it lands in — now a CONFIRMATION of the datasheet convention rather than a blind search. **Hardware-only**; the sim twin authors its own lidar frame, so no sim number waits on this |
+| A16 | Physical joint ↔ PCA9685 channel map: ch0 pan / ch1 shoulder / ch2 elbow / ch3 gripper / ch4 camera tilt [vendor source: webServer.py runtime `singleServo()` calls — its `servoPosInit()` initConfig IDs are OFFSET BY ONE, vendor inconsistency, runtime map treated as authoritative] | future hardware `arm_bridge` only (the sim stack speaks joint names; OI-11 arm half) | post-P4 bench: command each channel alone at low travel, watch which joint moves |
+| A17 | Servo count↔angle: ~2.556 counts/deg about neutral 300 [vendor source: functions.py pwmGenOut]; neutral 300 is NOT the midpoint of RPIservo's [100,560] — vendor calibration internally inconsistent | future `arm_bridge` count table; URDF limits derive from it | post-P4 bench: per-joint count→angle fit (protractor/photo), replaces 2.556 with [measured] |
+| A18 | Per-servo direction signs: vendor files disagree (servo.py 1,0,1,1,0 vs RPIservo.py all-1) [vendor source, contradictory] | future `arm_bridge` sign table | post-P4 bench: same single-channel test as A16 records signs |
+| A19 | Camera-tilt mount point (chassis-front, below scan plane) is [estimate]; the real bracket may sit elsewhere (arm-end?) | `arm.xacro` camera chain; G3'/G9 show no camera sector at the authored pose | attended eyes-on check of the physical robot; move the chain in `arm.xacro` if wrong (occlusion gates re-run per the usd/README mandate) |
 
 ## Hardware geometry — [measured, hand tape, 2026-08-11]
 
@@ -253,12 +296,19 @@ replace a proper P1 survey.
 | Lidar forward offset `x` | not measured | stays **[estimate]** at 0.08 |
 | C1 zero-angle / cable convention | unresolved | A15, hardware-only |
 
-**The scan height is the first authored constant on this robot to graduate from
-[estimate] to [measured].** `rasptank_description/urdf/rasptank.urdf.xacro`
-carried `xyz="0.08 0 0.10"` under a single `[estimate], P1 measures` comment
-covering both numbers; the `z` half of that comment is now discharged and the
-`x` half is not, so the comment distinguishes them rather than implying the
-whole triple is still unverified.
+**The scan height is the first authored constant on this robot to graduate
+from [estimate] to [measured] — and the rebuild (2026-08-16) exposed and
+fixed a FRAME CONFLATION in how it was recorded.** The tape measured 0.10 m
+above GROUND; the pre-rebuild URDF carried `z=0.10` relative to BASE_LINK
+(which rides 0.05 above ground), so the twin's scan plane actually sat
+0.15 m above the floor while this file claimed the tape "confirms the
+authored z=0.10". The C1 datasheet stack-up settles the ground-frame
+reading: envelope top 0.070 [measured] + 29.8 mm laser height above the C1
+base [vendor datasheet, Fig 4-1 p.18] = 0.0998 m. The rebuilt URDF encodes
+`lidar_z = 0.10 (ground) − ride_height` (= 0.05 rel base_link) and the
+whole occluder stack shifted down with it — relative occlusion geometry
+unchanged, absolute heights now honest. `x=0.08` stays [estimate]; P1
+measures (ADR 0027: the corridor-degenerate axis).
 
 ### Cross-check: URDF chassis box vs the measured envelope
 
@@ -268,11 +318,14 @@ whole triple is still unverified.
 | width | 0.14 | 0.16 | 0.020 m |
 | height | 0.055 | 0.07 | 0.015 m |
 
-Every axis is within the 0.02 m tolerance, so **the URDF is not regenerated and
-`rasptank.usd` is not rebuilt.** The deltas also have an expected shape rather
-than being noise: the URDF box models the chassis body, while the tape measured
-the envelope *including the tracks*, which is exactly where a width difference
-should appear and why width is the largest of the three.
+**Superseded at the rebuild (2026-08-16):** the freeze this paragraph used
+to record ("within 0.02 m tolerance, not regenerated") no longer applies —
+the rebuilt collision box IS the measured envelope (0.20×0.16 footprint,
+top at 0.070; underside clearance [estimate]), the visual is the owner's
+own CAD meshes fit-scaled onto it (non-evidence, G10-gated), and
+`rasptank_twin/usd/README.md`'s rebuild mandate replaces the freeze: any
+include-closure change regenerates the USD. The deltas' expected shape
+(tape includes tracks) is now moot — the envelope is authored as measured.
 
 ### Cross-check: nav2 `robot_radius` — reported, not changed
 

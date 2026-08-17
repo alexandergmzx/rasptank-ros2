@@ -1,7 +1,8 @@
 # rasptank-ros2 — Adeept RaspTank Pro, robot2 of the fleet
 
 ROS 2 Jazzy packages for the RaspTank Pro (Pi Zero 2W · RPLIDAR C1 front-mounted ·
-MPU6050 · 3-DOF arm · tracked skid-steer · **no encoders**). Part of the
+MPU6050 · articulated arm: 3 positioning joints + gripper on 5 vendor servo
+channels incl. camera tilt · tracked skid-steer · **no encoders**). Part of the
 [robot-fleet](https://github.com/alexandergmzx/robot-fleet) system repo, pinned by
 its `fleet.repos`; the fleet architecture, decisions and open items live there in
 `docs/architecture.md`.
@@ -193,19 +194,21 @@ stowed arm is actually being removed before anything downstream sees it:
 ./tools/check_mask_active.py
 ```
 
-Real output, session 6 (2D backend; Isaac backend passes the same way with
-its own physically-driven self-hit evidence):
+Real output, twin rebuild 2026-08-16 (2D backend; Isaac backend passes the
+same way with its own physically-driven self-hit evidence — the sectors now
+come from the ARTICULATED arm at its stow configuration, G10 mesh-intrusion
+gated):
 
 ```
-121 raw / 118 filtered scans in 12 s (10.08 / 9.83 Hz)
+125 raw / 119 filtered scans in 12 s (10.42 / 9.92 Hz)
 
                 sector   width  raw evid/rev  filt valid/rev
-       arm_stowed_port   16.6°          24.0            0.00
-  arm_stowed_starboard   16.6°          24.0            0.00
+       arm_stowed_port   13.0°          18.0            0.00
+  arm_stowed_starboard   13.7°          20.0            0.00
          post_aft_left    7.2°          10.0            0.00
-        post_aft_right    6.5°           9.0            0.00
+        post_aft_right    7.2°          10.0            0.00
 
-masked total 46.9° of 360° (13.0%) -> usable FOV 313.1° [sim-predicted mask]
+masked total 41.1° of 360° (11.4%) -> usable FOV 318.9° [sim-predicted mask]
 PASS: mask demonstrably active
 ```
 
@@ -319,7 +322,8 @@ the bench commands are in CLAUDE.md's "Quickstart (bench)" section.
 | Safety pair (governor + deadman) | runs against the real GS stack in sim; stops a dead publisher in 420–430 ms, a SIGKILLed governor in 510–520 ms `[measured, SIM — ~200 ms optimistic vs hardware]`; verdict-class **MATCH** with the Yahboom suite |
 | Simulator contract, both backends | scan 10.0 Hz / imu 100 Hz, BEST_EFFORT; scan_filtered RELIABLE (amended) `[measured by external subscriber]` |
 | Drive-and-map gate | 2D: 94 map updates, 1859/34667 cells @ 2 cm over 7.9 m; Isaac: 94 updates, 1389/31801 cells over 3.2 m — both `[measured, sim]` |
-| Occlusion mask | zero survivors both backends, usable FOV 313.1° `[sim-predicted]` — OI-02 open until a real bag replaces it |
+| Occlusion mask | zero survivors both backends, usable FOV 318.9° (G3' rebuild sectors, G10-gated) `[sim-predicted]` — OI-02 open until a real bag replaces it |
+| Arm stack (rebuild 2026-08-16) | articulated URDF chain + contract seam (`joint_cmd`/echo/`enable`) live in BOTH backends; interlock clauses G8-proven vs ground truth; tracking G7: 0.36 s settle, ~155 ms ramp lag; 25-pose occlusion envelope banked — all `[measured/sim-predicted, sim]`; Pi `arm_bridge` still a stub (post-P4, OI-11 arm half open) |
 | Nav2 preview | goal SUCCEEDED, 82 mm map-frame error, governor override 3 ms after injected obstacle `[measured, sim]` — sim-only, not a floor clearance |
 | Onboard drivers (motor, IMU, bringup, provisioning) | written, 72 tests, `[implemented, UNVERIFIED on hardware]` |
 | Any measurement on the physical robot | **NOT TAKEN** |
