@@ -1,0 +1,106 @@
+<?xml version="1.0"?>
+<!--
+  Every dimension of the RaspTank model, one property per line, each with its
+  evidence tag. A number without provenance is a bug (fleet rule). The mesh
+  block at the bottom is the one deliberate exception: meshes are VISUAL ONLY
+  and non-evidence (see meshes/README.md); their constants are [derived]
+  fit-scale plumbing, not claims about the robot.
+-->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <!-- ============ chassis / frame convention ============ -->
+  <!-- base_link height above ground. [estimate] — a CONVENTION point the twin
+       wheel array is built against (wheel z = wheel_r - ride_height), not a
+       measured quantity. -->
+  <xacro:property name="ride_height"   value="0.05"/>
+  <!-- Envelope incl. tracks [measured, hand tape 2026-08-11, +/-2-3 mm]. -->
+  <xacro:property name="envelope_l"    value="0.20"/>
+  <xacro:property name="envelope_w"    value="0.16"/>
+  <xacro:property name="envelope_top"  value="0.070"/>
+  <!-- Underside clearance [estimate] — collision box bottom must stay above
+       the twin's wheel-ground contact or the box, not the wheels, carries
+       the robot. -->
+  <xacro:property name="clearance"     value="0.022"/>
+  <xacro:property name="chassis_box_h" value="${envelope_top - clearance}"/>
+  <xacro:property name="chassis_box_cz" value="${(envelope_top + clearance)/2 - ride_height}"/>
+  <xacro:property name="chassis_mass"  value="0.9"/>  <!-- [estimate] -->
+
+  <!-- ============ RPLIDAR C1 ============ -->
+  <!-- Scan-plane height ABOVE GROUND [measured, hand tape 2026-08-11]. The
+       pre-rebuild urdf carried z=0.10 RELATIVE TO BASE_LINK, putting the
+       plane 0.15 m above ground — a frame conflation, exposed by the C1
+       datasheet stack-up: envelope_top 0.070 [measured] + 29.8 mm laser
+       height above the C1 base [vendor datasheet, C1 Fig 4-1 p.18] =
+       0.0998 m above ground, matching the tape. Fixed at the rebuild
+       (2026-08-16): the whole occluder stack shifted down by ride_height,
+       preserving the gated RELATIVE occlusion geometry exactly. -->
+  <xacro:property name="lidar_z_ground" value="0.10"/>
+  <xacro:property name="lidar_x"        value="0.08"/>  <!-- [estimate] — P1 measures; ADR 0027: this is the degenerate axis, do not nudge -->
+  <xacro:property name="lidar_z"        value="${lidar_z_ground - ride_height}"/>
+  <!-- C1 body cylinder [vendor datasheet, Fig 4-1: 55.6 mm square base,
+       41.3 mm tall — modelled as r=half-diagonal-ish 0.028, h=0.0413]. -->
+  <xacro:property name="lidar_r"        value="0.028"/>
+  <xacro:property name="lidar_h"        value="0.0413"/>
+  <xacro:property name="lidar_mass"     value="0.11"/>  <!-- [estimate] -->
+
+  <!-- ============ arm-support posts ============ -->
+  <!-- [observed on the robot; positions/sizes estimate]. Ground spans
+       0.0525..0.1425 m — crossing the 0.10 m scan plane, identical relative
+       geometry to the gated session-5 model (shifted with the plane). -->
+  <xacro:property name="post_r"   value="0.004"/>
+  <xacro:property name="post_l"   value="0.09"/>
+  <xacro:property name="post_cz"  value="${0.0975 - ride_height}"/>
+
+  <!-- ============ arm chain (all [estimate] unless noted) ============ -->
+  <!-- Link lengths await hand tape (pivot-to-pivot, +/-2-3 mm) exactly as the
+       scan height graduated; joint LIMITS are [vendor source, unverified on
+       hardware]: per-channel PCA9685 travel (Adeept_RaspTankPro
+       server/servo.py:25-47) x 2.556 counts/deg (functions.py pwmGenOut) —
+       ch0 +/-150, ch1 -140/+180, ch2/3 +/-200 counts about neutral 300.
+       OI-11 arm half (which PHYSICAL joint sits on which channel) stays
+       OPEN. Efforts: MG946R ~1.27 N·m [vendor claim, 13 kg·cm] for
+       pan/shoulder, 0.3 N·m [estimate] for the AD002s. Velocity 3.5 rad/s
+       [derived from the MG946R 0.17 s/60deg vendor claim]. -->
+  <xacro:property name="arm_base_x"     value="-0.055"/>
+  <xacro:property name="arm_base_z"     value="${0.07 - ride_height}"/> <!-- column base on the deck [estimate] -->
+  <xacro:property name="arm_col_h"      value="0.045"/>
+  <xacro:property name="shoulder_dz"    value="0.045"/>  <!-- pan axis -> shoulder pivot -->
+  <xacro:property name="upper_arm_len"  value="0.075"/>
+  <xacro:property name="forearm_len"    value="0.065"/>
+  <xacro:property name="palm_len"       value="0.03"/>
+  <xacro:property name="jaw_len"        value="0.045"/>
+  <xacro:property name="arm_w"          value="0.03"/>   <!-- slab width incl. servo bodies -->
+  <xacro:property name="upper_arm_t"    value="0.035"/>  <!-- thickness: crosses the scan plane at stow -->
+  <xacro:property name="forearm_t"      value="0.02"/>
+  <xacro:property name="lim_pan"        value="1.024"/>  <!-- [vendor source] ch0 -->
+  <xacro:property name="lim_shoulder_lo" value="-0.956"/> <!-- [vendor source] ch1 -->
+  <xacro:property name="lim_shoulder_hi" value="1.229"/>
+  <xacro:property name="lim_elbow"      value="1.366"/>  <!-- [vendor source] ch2 -->
+  <xacro:property name="lim_grip"       value="0.70"/>   <!-- [estimate — horn travel is vendor source; jaw linkage ratio is not] -->
+  <xacro:property name="lim_cam"        value="1.366"/>  <!-- [vendor source] ch4 -->
+  <xacro:property name="eff_big"        value="1.27"/>
+  <xacro:property name="eff_small"      value="0.3"/>
+  <xacro:property name="vel_servo"      value="3.5"/>
+
+  <!-- Camera tilt mount: chassis front, below the scan plane [estimate —
+       consistent with G3 showing no forward sector; the TRUE mount point
+       (chassis vs arm-end) is an attended eyes-on check, assumption A19]. -->
+  <xacro:property name="cam_x"  value="0.075"/>
+  <xacro:property name="cam_z"  value="${0.055 - ride_height}"/>
+
+  <!-- ============ IMU ============ -->
+  <xacro:property name="imu_z" value="0.03"/>  <!-- [estimate]; hardware static withheld until OI-01 -->
+
+  <!-- ============ mesh placement (non-evidence, [derived]) ============ -->
+  <!-- Per-axis fit of the CAD union bbox (212.5 x 80.0 x 197.8 mm, X/Y/Z =
+       long/vert/lat) onto the [measured] envelope; shared visual origin
+       drops CAD ground (Y=24.2 mm) to ride_height below base_link and
+       centres X/Z. Rx(+90 deg) maps CAD Y-up to URDF Z-up (CAD Z -> -y). -->
+  <xacro:property name="mesh_sx" value="9.410090e-04"/>
+  <xacro:property name="mesh_sy" value="8.750000e-04"/>
+  <xacro:property name="mesh_sz" value="8.087429e-04"/>
+  <xacro:property name="mesh_ox" value="-0.106591"/>
+  <xacro:property name="mesh_oy" value="0.080762"/>
+  <xacro:property name="mesh_oz" value="-0.071145"/>
+
+</robot>

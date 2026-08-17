@@ -5,8 +5,11 @@
   <version>0.1.0</version>
   <description>
     URDF/xacro for the Adeept RaspTank Pro: tracked skid-steer chassis,
-    front-mounted RPLIDAR C1, MPU6050, 3-DOF arm. STUB — every dimension is an
-    [estimate] until measured; the file says so inline, per frame.
+    front-mounted RPLIDAR C1, MPU6050, and the articulated arm — 3
+    positioning joints (pan/shoulder/elbow) + gripper, camera tilt separate;
+    5 vendor servo channels total. Collisions carry the evidence tags
+    (envelope [measured, hand tape 2026-08-11]); visual meshes are the
+    owner's own CAD and non-evidence; remaining dims [estimate] inline.
   </description>
   <maintainer email="alexander.gomez.contact@gmail.com">Alexander Gomez</maintainer>
   <license>MIT</license>

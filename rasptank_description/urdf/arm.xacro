@@ -1,0 +1,155 @@
+<?xml version="1.0"?>
+<!--
+  The three arm-support posts and the ARTICULATED arm (rebuild 2026-08-16 —
+  supersedes the fixed arm_stowed box; stow is now a named configuration in
+  config/arm_poses.yaml whose folded silhouette reproduces the retired box
+  envelope; gate G3' checks the reproduced sectors).
+
+  Chain (fleet frame reservation, architecture.md): base_link ->
+  arm_base_link -> shoulder -> elbow -> wrist(fixed) -> gripper jaws.
+  5 vendor PCA9685 channels total: pan / shoulder / elbow / gripper +
+  camera tilt (separate 1-DOF chain, NOT part of the arm). Channel<->joint
+  binding lives ONLY in the future hardware arm_bridge (OI-11 arm half
+  OPEN); this file speaks radians.
+
+  Occlusion honesty: link boxes are sized as OCCLUDER slabs (width includes
+  servo bodies) because the twin's RTX lidar measures self-hits off this
+  geometry. The gripper is one driven revolute + one <mimic> jaw (parallel
+  linkage pattern; mirrored in software at the echo — RSP and the Isaac
+  importer need no mimic support, see arm_model.py).
+-->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <!-- ============ posts [observed; dims estimate] ============ -->
+  <xacro:macro name="post" params="name x y">
+    <link name="${name}">
+      <visual>
+        <geometry><cylinder radius="${post_r}" length="${post_l}"/></geometry>
+        <material name="post_black"/>
+      </visual>
+      <collision>
+        <geometry><cylinder radius="${post_r}" length="${post_l}"/></geometry>
+      </collision>
+      <inertial>
+        <mass value="0.01"/>
+        <inertia ixx="1e-6" iyy="1e-6" izz="1e-6" ixy="0" ixz="0" iyz="0"/>
+      </inertial>
+    </link>
+    <joint name="${name}_joint" type="fixed">
+      <parent link="base_link"/>
+      <child link="${name}"/>
+      <origin xyz="${x} ${y} ${post_cz}" rpy="0 0 0"/>
+    </joint>
+  </xacro:macro>
+  <xacro:post name="post_aft_left" x="0.035" y="0.045"/>
+  <xacro:post name="post_aft_right" x="0.035" y="-0.045"/>
+  <xacro:post name="post_aft_center" x="0.005" y="0.0"/>
+
+  <!-- ============ shared arm-link macro ============ -->
+  <xacro:macro name="arm_box_link" params="name lx ly lz ox oy oz mass">
+    <link name="${name}">
+      <visual>
+        <origin xyz="${ox} ${oy} ${oz}" rpy="0 0 0"/>
+        <geometry><box size="${lx} ${ly} ${lz}"/></geometry>
+        <material name="arm_grey"/>
+      </visual>
+      <collision>
+        <origin xyz="${ox} ${oy} ${oz}" rpy="0 0 0"/>
+        <geometry><box size="${lx} ${ly} ${lz}"/></geometry>
+      </collision>
+      <inertial>
+        <mass value="${mass}"/>
+        <inertia ixx="1e-5" iyy="1e-5" izz="1e-5" ixy="0" ixz="0" iyz="0"/>
+      </inertial>
+    </link>
+  </xacro:macro>
+
+  <!-- ============ the chain ============ -->
+  <!-- pan column: rotates about z on the deck, crosses toward the plane -->
+  <xacro:arm_box_link name="arm_base_link" lx="0.04" ly="0.04" lz="${arm_col_h}"
+                      ox="0" oy="0" oz="${arm_col_h/2}" mass="0.06"/>
+  <joint name="arm_base_joint" type="revolute">
+    <parent link="base_link"/>
+    <child link="arm_base_link"/>
+    <origin xyz="${arm_base_x} 0 ${arm_base_z}" rpy="0 0 0"/>
+    <axis xyz="0 0 1"/>  <!-- + = CCW pan (REP-103) -->
+    <limit lower="${-lim_pan}" upper="${lim_pan}"
+           effort="${eff_big}" velocity="${vel_servo}"/>
+  </joint>
+
+  <!-- upper arm: thick slab — at stow it lies horizontal and IS the main
+       aft occluder crossing the scan plane -->
+  <xacro:arm_box_link name="shoulder" lx="${upper_arm_len}" ly="${arm_w}" lz="${upper_arm_t}"
+                      ox="${upper_arm_len/2}" oy="0" oz="0" mass="0.08"/>
+  <joint name="shoulder_joint" type="revolute">
+    <parent link="arm_base_link"/>
+    <child link="shoulder"/>
+    <origin xyz="0 0 ${shoulder_dz}" rpy="0 0 0"/>
+    <axis xyz="0 -1 0"/>  <!-- + = raise -->
+    <limit lower="${lim_shoulder_lo}" upper="${lim_shoulder_hi}"
+           effort="${eff_big}" velocity="${vel_servo}"/>
+  </joint>
+
+  <xacro:arm_box_link name="elbow" lx="${forearm_len}" ly="${arm_w}" lz="${forearm_t}"
+                      ox="${forearm_len/2}" oy="0" oz="0" mass="0.05"/>
+  <joint name="elbow_joint" type="revolute">
+    <parent link="shoulder"/>
+    <child link="elbow"/>
+    <origin xyz="${upper_arm_len} 0 0" rpy="0 0 0"/>
+    <axis xyz="0 -1 0"/>
+    <limit lower="${-lim_elbow}" upper="${lim_elbow}"
+           effort="${eff_small}" velocity="${vel_servo}"/>
+  </joint>
+
+  <!-- no wrist servo on this arm; the fixed frame satisfies the fleet's
+       reserved chain and gives the palm/gripper its mount -->
+  <xacro:arm_box_link name="wrist" lx="${palm_len}" ly="${arm_w}" lz="0.03"
+                      ox="${palm_len/2}" oy="0" oz="0" mass="0.04"/>
+  <joint name="wrist_joint" type="fixed">
+    <parent link="elbow"/>
+    <child link="wrist"/>
+    <origin xyz="${forearm_len} 0 0" rpy="0 0 0"/>
+  </joint>
+
+  <xacro:arm_box_link name="gripper_jaw_left" lx="${jaw_len}" ly="0.008" lz="0.02"
+                      ox="${jaw_len/2}" oy="0" oz="0" mass="0.01"/>
+  <joint name="gripper_joint" type="revolute">
+    <parent link="wrist"/>
+    <child link="gripper_jaw_left"/>
+    <origin xyz="${palm_len} 0.008 0" rpy="0 0 0"/>
+    <axis xyz="0 0 1"/>  <!-- + = open -->
+    <limit lower="0" upper="${lim_grip}"
+           effort="${eff_small}" velocity="${vel_servo}"/>
+  </joint>
+
+  <xacro:arm_box_link name="gripper_jaw_right" lx="${jaw_len}" ly="0.008" lz="0.02"
+                      ox="${jaw_len/2}" oy="0" oz="0" mass="0.01"/>
+  <joint name="gripper_mimic_joint" type="revolute">
+    <parent link="wrist"/>
+    <child link="gripper_jaw_right"/>
+    <origin xyz="${palm_len} -0.008 0" rpy="0 0 0"/>
+    <axis xyz="0 0 1"/>
+    <limit lower="${-lim_grip}" upper="0"
+           effort="${eff_small}" velocity="${vel_servo}"/>
+    <mimic joint="gripper_joint" multiplier="-1"/>
+  </joint>
+
+  <!-- ============ camera tilt (NOT the arm; vendor ch4) ============ -->
+  <xacro:arm_box_link name="camera_tilt_link" lx="0.025" ly="0.03" lz="0.025"
+                      ox="0.0125" oy="0" oz="0" mass="0.02"/>
+  <joint name="camera_tilt_joint" type="revolute">
+    <parent link="base_link"/>
+    <child link="camera_tilt_link"/>
+    <origin xyz="${cam_x} 0 ${cam_z}" rpy="0 0 0"/>
+    <axis xyz="0 -1 0"/>
+    <limit lower="${-lim_cam}" upper="${lim_cam}"
+           effort="${eff_small}" velocity="${vel_servo}"/>
+  </joint>
+  <link name="camera_frame"/>
+  <joint name="camera_frame_joint" type="fixed">
+    <parent link="camera_tilt_link"/>
+    <child link="camera_frame"/>
+    <origin xyz="0.01 0 0.01" rpy="0 0 0"/>
+  </joint>
+
+</robot>

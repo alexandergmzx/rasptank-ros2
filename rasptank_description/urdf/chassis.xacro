@@ -1,0 +1,59 @@
+<?xml version="1.0"?>
+<!--
+  base_footprint -> base_link. Collision = one explicit primitive box from
+  the [measured] envelope (footprint L x W and top face measured; bottom at
+  clearance [estimate] so the twin rides on its wheels, not the box).
+
+  VISUAL ONLY — user CAD (ENR Crawler MK1, meshes/README.md), which is NOT
+  the RaspTank. The meshes make no dimensional claim and carry no evidence
+  tag; every number with a claim lives on the collision/occluder primitives.
+  Meshes are excluded from colliders and must not cross the scan plane
+  (gate G10). chassis_visual:=primitive reproduces the pre-rebuild box look
+  and is the A/B lever for that gate.
+-->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <link name="base_footprint"/>
+
+  <xacro:macro name="chassis_mesh" params="file material">
+    <visual>
+      <origin xyz="${mesh_ox} ${mesh_oy} ${mesh_oz}" rpy="${pi/2} 0 0"/>
+      <geometry>
+        <mesh filename="${mesh_dir}/${file}" scale="${mesh_sx} ${mesh_sy} ${mesh_sz}"/>
+      </geometry>
+      <material name="${material}"/>
+    </visual>
+  </xacro:macro>
+
+  <link name="base_link">
+    <xacro:if value="${chassis_visual == 'mesh'}">
+      <xacro:chassis_mesh file="body.stl" material="body_red"/>
+      <xacro:chassis_mesh file="side_shield_l.stl" material="shield_white"/>
+      <xacro:chassis_mesh file="side_shield_r.stl" material="shield_white"/>
+      <xacro:chassis_mesh file="track_l.stl" material="belt_black"/>
+      <xacro:chassis_mesh file="track_r.stl" material="belt_black"/>
+    </xacro:if>
+    <xacro:unless value="${chassis_visual == 'mesh'}">
+      <visual>
+        <origin xyz="0 0 ${chassis_box_cz}" rpy="0 0 0"/>
+        <geometry><box size="${envelope_l} ${envelope_w} ${chassis_box_h}"/></geometry>
+        <material name="chassis_grey"/>
+      </visual>
+    </xacro:unless>
+    <collision>
+      <origin xyz="0 0 ${chassis_box_cz}" rpy="0 0 0"/>
+      <geometry><box size="${envelope_l} ${envelope_w} ${chassis_box_h}"/></geometry>
+    </collision>
+    <inertial>
+      <mass value="${chassis_mass}"/>  <!-- [estimate], as are the inertias -->
+      <inertia ixx="0.0018" iyy="0.0030" izz="0.0042"
+               ixy="0" ixz="0" iyz="0"/>
+    </inertial>
+  </link>
+  <joint name="base_footprint_joint" type="fixed">
+    <parent link="base_footprint"/>
+    <child link="base_link"/>
+    <origin xyz="0 0 ${ride_height}" rpy="0 0 0"/>
+  </joint>
+
+</robot>

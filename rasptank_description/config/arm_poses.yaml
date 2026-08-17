@@ -1,0 +1,21 @@
+# Named arm configurations (radians, joint-name addressed). [estimate]
+#
+# STOW is the pose the occlusion story depends on: the folded arm's
+# silhouette must reproduce the retired arm_stowed box envelope
+# (0.11 x 0.03 x 0.035 m spanning x -0.065..+0.045, crossing the scan
+# plane, aft of the lidar) so the scan_mask.yaml sectors stay honest.
+# With the rebuild's chain: shoulder 0.0 lays the thick upper-arm slab
+# horizontal exactly over that band (ground 0.0975..0.1325 m); elbow
+# +1.366 (vendor ch2 max) folds the forearm+gripper up and clear of the
+# scan plane. Gate G3' verifies the reproduced sectors (+/-2 deg/edge
+# sanity) before any mask numbers are banked; tune THESE VALUES, not the
+# mask, if it misses.
+#
+# The twin arena builder authors these as the arm joints' initial drive
+# targets so a bare arena settles at stow (G3' needs no runner motion).
+stow:
+  arm_base_joint: 0.0
+  shoulder_joint: 0.0
+  elbow_joint: 1.366
+  gripper_joint: 0.0
+  camera_tilt_joint: 0.0

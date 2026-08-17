@@ -1,18 +1,25 @@
 <?xml version="1.0"?>
 <!--
-  RaspTank Pro URDF — frame chain + PRIMITIVE geometry (session 5, for the
-  Isaac twin). Every dimension and mass is an [estimate] placeholder and
-  says so; P1 replaces the lidar pose with measured values, and a scale
-  session replaces the masses. The occlusion sources — the three arm-support
-  posts and the STOWED arm — are REAL geometry here on purpose: the twin's
-  G3 gate measures the self-hits they cause, to be cross-checked against the
-  P1 hardware bag (sim-predicted vs bag-measured vs mask-encoded).
+  RaspTank Pro URDF — top-level assembler (rebuild 2026-08-16). Modules:
+    properties.xacro  every dimension, one line each, evidence-tagged
+    materials.xacro   display colors
+    chassis.xacro     base_footprint/base_link: mesh visuals + envelope collision
+    sensors.xacro     laser_frame (C1), imu_frame (arg-gated, OI-01)
+    arm.xacro         3 posts + ARTICULATED arm + camera tilt
 
-  Frame chain (yahboomcar_multi convention — namespace prefix applied by
-  the consumer, NOT baked in):
-    base_footprint -> base_link -> laser_frame / imu_frame(*) / arm chain
-  (*) imu_frame static stays WITHHELD on hardware until OI-01; the twin may
-  publish it because the twin knows its own IMU pose exactly.
+  Args:
+    mesh_dir        default package://rasptank_description/meshes; the twin
+                    USD build passes an absolute path so the Isaac importer
+                    needs no package:// resolution
+    chassis_visual  mesh | primitive — primitive reproduces the pre-rebuild
+                    box look; the A/B lever for gate G10 (mesh intrusion)
+    with_imu_tf     default false — the hardware imu static stays WITHHELD
+                    until OI-01; sim passes true
+
+  The occlusion sources — posts and the arm at its STOW configuration
+  (config/arm_poses.yaml) — are REAL geometry on purpose: the twin's G3'
+  gate measures the self-hits they cause, cross-checked against the P1
+  hardware bag (sim-predicted vs bag-measured vs mask-encoded).
 
   The real robot has TRACKS and NO wheel joints. The twin's wheel-array
   skid-steer approximation lives in rasptank_twin's importer variant, never
@@ -20,121 +27,17 @@
 -->
 <robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="rasptank">
 
-  <material name="chassis_grey"><color rgba="0.35 0.35 0.38 1"/></material>
-  <material name="post_black"><color rgba="0.12 0.12 0.12 1"/></material>
+  <xacro:arg name="mesh_dir" default="package://rasptank_description/meshes"/>
+  <xacro:arg name="chassis_visual" default="mesh"/>
+  <xacro:arg name="with_imu_tf" default="false"/>
+  <xacro:property name="mesh_dir" value="$(arg mesh_dir)"/>
+  <xacro:property name="chassis_visual" value="$(arg chassis_visual)"/>
+  <xacro:property name="with_imu_tf" value="$(arg with_imu_tf)"/>
 
-  <link name="base_footprint"/>
-
-  <!-- Chassis: single box, 0.19 x 0.14 x 0.055 m, 0.9 kg [all estimate:
-       hand-measured-in-air guesses, never taped]. -->
-  <link name="base_link">
-    <visual>
-      <geometry><box size="0.19 0.14 0.055"/></geometry>
-      <material name="chassis_grey"/>
-    </visual>
-    <collision>
-      <geometry><box size="0.19 0.14 0.055"/></geometry>
-    </collision>
-    <inertial>
-      <mass value="0.9"/>
-      <inertia ixx="0.0018" iyy="0.0030" izz="0.0042"
-               ixy="0" ixz="0" iyz="0"/>
-    </inertial>
-  </link>
-  <joint name="base_footprint_joint" type="fixed">
-    <parent link="base_footprint"/>
-    <child link="base_link"/>
-    <origin xyz="0 0 0.05" rpy="0 0 0"/>  <!-- ride height [estimate] -->
-  </joint>
-
-  <!-- RPLIDAR C1 at the FRONT: cylinder r=0.028 h=0.041 [estimate from
-       product photos]; pose x/z [estimate] until P1 measures it. -->
-  <link name="laser_frame">
-    <visual>
-      <geometry><cylinder radius="0.028" length="0.041"/></geometry>
-      <material name="post_black"/>
-    </visual>
-    <collision>
-      <geometry><cylinder radius="0.028" length="0.041"/></geometry>
-    </collision>
-    <inertial>
-      <mass value="0.11"/>
-      <inertia ixx="1e-4" iyy="1e-4" izz="1e-4" ixy="0" ixz="0" iyz="0"/>
-    </inertial>
-  </link>
-  <joint name="laser_joint" type="fixed">
-    <parent link="base_link"/>
-    <child link="laser_frame"/>
-    <!-- z=0.10 [measured, hand tape, 2026-08-11]: the scan-plane height is
-         confirmed and no longer an estimate. x=0.08 IS still [estimate]; P1
-         measures the forward offset. Values unchanged, so rasptank.usd is not
-         stale and is deliberately not regenerated. -->
-    <origin xyz="0.08 0 0.10" rpy="0 0 0"/>
-  </joint>
-
-  <!-- The three arm-support posts [observed on the robot; positions/sizes
-       estimate]: r=0.004 m rods rising past the scan plane, arranged around
-       the lidar — two aft-lateral, one aft-center. G3 measures what they
-       actually occlude in the twin; P1 measures the real robot. -->
-  <xacro:macro name="post" params="name x y">
-    <link name="${name}">
-      <visual>
-        <geometry><cylinder radius="0.004" length="0.09"/></geometry>
-        <material name="post_black"/>
-      </visual>
-      <collision>
-        <geometry><cylinder radius="0.004" length="0.09"/></geometry>
-      </collision>
-      <inertial>
-        <mass value="0.01"/>
-        <inertia ixx="1e-6" iyy="1e-6" izz="1e-6" ixy="0" ixz="0" iyz="0"/>
-      </inertial>
-    </link>
-    <joint name="${name}_joint" type="fixed">
-      <parent link="base_link"/>
-      <child link="${name}"/>
-      <origin xyz="${x} ${y} 0.0975" rpy="0 0 0"/>
-    </joint>
-  </xacro:macro>
-  <xacro:post name="post_aft_left" x="0.035" y="0.045"/>
-  <xacro:post name="post_aft_right" x="0.035" y="-0.045"/>
-  <xacro:post name="post_aft_center" x="0.005" y="0.0"/>
-
-  <!-- The STOWED arm: one box lying aft-to-fore over the chassis top,
-       0.03 x 0.04 x 0.05 m above the scan plane at the stow pose
-       [estimate]. Articulated arm joints stay out of the description until
-       OI-15-style measurement; the stowed pose is what P1's static bag and
-       G3 both see. -->
-  <link name="arm_stowed">
-    <visual>
-      <geometry><box size="0.11 0.03 0.035"/></geometry>
-      <material name="post_black"/>
-    </visual>
-    <collision>
-      <geometry><box size="0.11 0.03 0.035"/></geometry>
-    </collision>
-    <inertial>
-      <mass value="0.15"/>
-      <inertia ixx="1e-4" iyy="1e-4" izz="1e-4" ixy="0" ixz="0" iyz="0"/>
-    </inertial>
-  </link>
-  <joint name="arm_stowed_joint" type="fixed">
-    <parent link="base_link"/>
-    <child link="arm_stowed"/>
-    <origin xyz="-0.01 0 0.115" rpy="0 0 0"/>
-  </joint>
-
-  <!-- imu_frame: on-chassis, twin-known; hardware static withheld (OI-01) -->
-  <link name="imu_frame">
-    <inertial>
-      <mass value="0.005"/>
-      <inertia ixx="1e-6" iyy="1e-6" izz="1e-6" ixy="0" ixz="0" iyz="0"/>
-    </inertial>
-  </link>
-  <joint name="imu_joint" type="fixed">
-    <parent link="base_link"/>
-    <child link="imu_frame"/>
-    <origin xyz="0 0 0.03" rpy="0 0 0"/>
-  </joint>
+  <xacro:include filename="$(find rasptank_description)/urdf/properties.xacro"/>
+  <xacro:include filename="$(find rasptank_description)/urdf/materials.xacro"/>
+  <xacro:include filename="$(find rasptank_description)/urdf/chassis.xacro"/>
+  <xacro:include filename="$(find rasptank_description)/urdf/sensors.xacro"/>
+  <xacro:include filename="$(find rasptank_description)/urdf/arm.xacro"/>
 
 </robot>

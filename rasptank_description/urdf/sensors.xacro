@@ -1,0 +1,51 @@
+<?xml version="1.0"?>
+<!--
+  RPLIDAR C1 + MPU6050 frames.
+
+  laser_frame: scan plane 0.10 m ABOVE GROUND [measured, hand tape
+  2026-08-11]; the z here is derived (lidar_z_ground - ride_height) — see
+  properties.xacro for the frame-conflation fix this encodes. x=0.08 stays
+  [estimate]; P1 measures the forward offset, and ADR 0027 flags it as the
+  corridor-degenerate axis.
+
+  imu_frame is gated by with_imu_tf (default false): the hardware static
+  stays WITHHELD until OI-01 (mount rigidity/axes unverified), structurally
+  rather than by convention. Sim passes with_imu_tf:=true — the twin knows
+  its own IMU pose exactly.
+-->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <link name="laser_frame">
+    <visual>
+      <geometry><cylinder radius="${lidar_r}" length="${lidar_h}"/></geometry>
+      <material name="post_black"/>
+    </visual>
+    <collision>
+      <geometry><cylinder radius="${lidar_r}" length="${lidar_h}"/></geometry>
+    </collision>
+    <inertial>
+      <mass value="${lidar_mass}"/>
+      <inertia ixx="1e-4" iyy="1e-4" izz="1e-4" ixy="0" ixz="0" iyz="0"/>
+    </inertial>
+  </link>
+  <joint name="laser_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="laser_frame"/>
+    <origin xyz="${lidar_x} 0 ${lidar_z}" rpy="0 0 0"/>
+  </joint>
+
+  <xacro:if value="${with_imu_tf}">
+    <link name="imu_frame">
+      <inertial>
+        <mass value="0.005"/>
+        <inertia ixx="1e-6" iyy="1e-6" izz="1e-6" ixy="0" ixz="0" iyz="0"/>
+      </inertial>
+    </link>
+    <joint name="imu_joint" type="fixed">
+      <parent link="base_link"/>
+      <child link="imu_frame"/>
+      <origin xyz="0 0 ${imu_z}" rpy="0 0 0"/>
+    </joint>
+  </xacro:if>
+
+</robot>
