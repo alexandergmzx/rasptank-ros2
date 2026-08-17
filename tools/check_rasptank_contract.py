@@ -69,6 +69,10 @@ def main():
     ap.add_argument('--scan-hz', type=float, default=10.0,
                     help='declared scan rate [vendor claim until P0]')
     ap.add_argument('--imu-hz', type=float, default=100.0)
+    ap.add_argument('--require-arm', action='store_true',
+                    help='also require the arm contract rows (twin rebuild '
+                         '2026-08-16). Flag-gated so a P0 hardware bench '
+                         'without arm_bridge (post-P4) still passes.')
     ap.add_argument('--json', action='store_true')
     args = ap.parse_args()
 
@@ -79,6 +83,10 @@ def main():
         f'{NS}/scan_filtered': Counter(node, LaserScan, f'{NS}/scan_filtered'),
         f'{NS}/imu': Counter(node, Imu, f'{NS}/imu'),
     }
+    if args.require_arm:
+        from sensor_msgs.msg import JointState
+        counters[f'{NS}/arm/joint_state'] = Counter(
+            node, JointState, f'{NS}/arm/joint_state')
 
     deadline = time.monotonic() + args.seconds
     while time.monotonic() < deadline:
@@ -87,7 +95,10 @@ def main():
     failures = []
     report = {}
     declared = {f'{NS}/scan': args.scan_hz, f'{NS}/scan_filtered': args.scan_hz,
-                f'{NS}/imu': args.imu_hz}
+                f'{NS}/imu': args.imu_hz,
+                # 5 Hz keepalive + per-command extras; passive sessions sit
+                # near 6 (the ±25% TOL brackets [4.5, 7.5]).
+                f'{NS}/arm/joint_state': 6.0}
 
     for topic, c in counters.items():
         hz = c.hz()
@@ -98,9 +109,14 @@ def main():
             continue
         if abs(hz - want) > TOL * want:
             failures.append(f'{topic}: measured {hz:.2f} Hz vs declared {want}')
-        bad_frames = [f for f in c.frames if not f.startswith('robot2/')]
+        if topic == f'{NS}/arm/joint_state':
+            # The commanded echo's frame_id is the open-loop honesty label
+            # 'commanded', deliberately NOT a TF frame.
+            bad_frames = [f for f in c.frames if f != 'commanded']
+        else:
+            bad_frames = [f for f in c.frames if not f.startswith('robot2/')]
         if bad_frames:
-            failures.append(f'{topic}: unprefixed frame_id(s) {bad_frames}')
+            failures.append(f'{topic}: unexpected frame_id(s) {bad_frames}')
         infos = node.get_publishers_info_by_topic(topic)
         rel = {i.qos_profile.reliability for i in infos}
         report[topic]['reliability'] = [r.name for r in rel]
@@ -111,6 +127,10 @@ def main():
             # acceptable is two publishers disagreeing on one live topic.
             if len(rel) > 1:
                 failures.append(f'{topic}: MIXED publisher reliabilities {rel}')
+        elif topic == f'{NS}/arm/joint_state':
+            # Contract row: RELIABLE (the reserved §4 arm rows).
+            if ReliabilityPolicy.RELIABLE not in rel:
+                failures.append(f'{topic}: publisher is not RELIABLE ({rel})')
         elif ReliabilityPolicy.BEST_EFFORT not in rel:
             failures.append(f'{topic}: publisher is not BEST_EFFORT ({rel})')
 
