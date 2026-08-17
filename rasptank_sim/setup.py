@@ -25,6 +25,7 @@ setup(
     entry_points={
         'console_scripts': [
             'fake_rasptank = rasptank_sim.fake_rasptank:main',
+            'fake_arm = rasptank_sim.fake_arm:main',
         ],
     },
 )

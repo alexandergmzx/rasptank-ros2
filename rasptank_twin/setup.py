@@ -25,6 +25,7 @@ setup(
     entry_points={
         'console_scripts': [
             'twin_scan_conditioner = rasptank_twin.twin_scan_conditioner:main',
+            'twin_arm_agent = rasptank_twin.twin_arm_agent:main',
         ],
     },
 )
