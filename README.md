@@ -312,8 +312,12 @@ H-bridge, the PCA9685 is servo-only.**
 | A12 | laser_filters sector filter behaves on Pi/arm64 as on x86 `[measured x86 sim only]` | `scan_mask.yaml` + chain launch | `check_mask_active.py` against the real lidar (P1 bag) |
 | A13 | Unit paths `/home/rasptank/rasptank_ws`, fleet domain 20 (D-09) | `systemd/*.service` | first boot: both units active; kill bringup — deadman survives |
 
-Once OI-06 (does the Pi even boot?) is resolved and a physical robot exists,
-the bench commands are in CLAUDE.md's "Quickstart (bench)" section.
+**OI-06 partial answer `[measured 2026-08-17]`**: Ubuntu Server 24.04 arm64
+**does boot** on a Zero 2 W — cloud-init 288 s, WiFi + DHCP, zero OOM, zero
+undervoltage. OI-06 stays open only for the other half of its verdict rule
+(time-to-SSH and `free -m`), which that session never reached. The bench
+procedure is [`docs/day0-runbook.md`](docs/day0-runbook.md); the bench commands
+are in CLAUDE.md's "Quickstart (bench)" section.
 
 ## Status — what is actually true
 
@@ -336,6 +340,11 @@ the bench commands are in CLAUDE.md's "Quickstart (bench)" section.
 | file | what's in it |
 |---|---|
 | [`CLAUDE.md`](CLAUDE.md) | hard constraints, tag legend, full contract, quickstarts, the A1–A13 table this README summarizes |
+| **[`docs/`](docs/README.md)** | **the hands-on-hardware layer — index of the four bench docs below** |
+| [`docs/hardware-rules.md`](docs/hardware-rules.md) | the "never do this" card: power, GPIO, shutdown, probing. **Read before touching hardware** |
+| [`docs/day0-runbook.md`](docs/day0-runbook.md) | blank SD → a robot answering `ros2 topic hz`, with a printable checklist |
+| [`docs/pi-hardware-triage.md`](docs/pi-hardware-triage.md) | non-invasive Zero 2 W boot-failure triage → keep / fix / replace verdict |
+| [`docs/day0-session-log.md`](docs/day0-session-log.md) | what actually happened at the bench, with measurements and retractions |
 | [`../../docs/architecture.md`](../../docs/architecture.md) | fleet-wide design, decisions (D-nn), the backend matrix, open items (OI-nn) |
 | [`../../docs/research-plan.md`](../../docs/research-plan.md) | phased measurement gates P0–P6, every session's results |
 | [`../../docs/rejected-alternatives.md`](../../docs/rejected-alternatives.md) | designs considered and rejected, and why |

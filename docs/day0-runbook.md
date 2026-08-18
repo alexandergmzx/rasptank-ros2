@@ -1,20 +1,32 @@
 # Day 0 runbook — blank SD to a robot that answers `ros2 topic hz`
 
-Written 2026-08-17, landed the same day against branch
-`twin-rebuild-2026-08-16` (the Pi's pinned deploy branch — see §0). Repo
-state at landing: provisioning implemented and self-tested, all sim gates
-green, **no code has run on hardware** — the only hardware numbers that
-exist are the 2026-08-11 hand-tape geometry in CLAUDE.md. This document is
-the procedure that RESOLVES **OI-06** (does Ubuntu 24.04 boot on the Zero
-2W at all) and produces the first evidence for **OI-09** (sllidar_ros2 on
-Jazzy/arm64). It ends exactly where CLAUDE.md's "Quickstart (bench)" and
-the A1–A19 table begin — it does not duplicate them.
+Written 2026-08-17, **hardened 2026-08-18 after the first real bench session**
+(which ended with a board that booted once and then went permanently dark —
+see [day0-session-log.md](day0-session-log.md)). Branch
+`twin-rebuild-2026-08-16` is the Pi's pinned deploy branch (see §0).
 
-Tag legend is inherited from CLAUDE.md. The robot has not moved in ~3 years;
-every step below assumes stale hardware until proven otherwise. **§10 is the
-printable master checklist** — every check in this doc as a tick-box with a
-blank for the measured value, plus a ledger accounting for every physical
-component (checked, deferred, or disconnected by design).
+This document is the procedure that RESOLVES **OI-06** (does Ubuntu 24.04 boot
+on the Zero 2W at all) and produces the first evidence for **OI-09**
+(sllidar_ros2 on Jazzy/arm64). It ends exactly where CLAUDE.md's "Quickstart
+(bench)" and the A1–A19 table begin — it does not duplicate them.
+
+> [!IMPORTANT]
+> **Read [hardware-rules.md](hardware-rules.md) before you power anything.**
+> Rule **P1** (exactly one 5 V source — the Adeept HAT feeds 5 V through the
+> GPIO header, and simultaneous `PWR IN` is the vendor-forbidden configuration)
+> and rule **G1** (never wire a UART adapter to an unpowered Pi) are the two
+> most likely causes of the 2026-08-17 board loss.
+
+**OI-06 status update `[measured 2026-08-17]`**: booting is **PROVEN** —
+Ubuntu Server 24.04 arm64 completed cloud-init in 288 s on a Zero 2 W with
+WiFi, DHCP, zero OOM and zero undervoltage. What OI-06 still needs is the
+other half of its verdict rule: **time-to-SSH and `free -m` after settle**.
+§3 now carries the measured baseline so you can tell normal from wrong.
+
+Tag legend is inherited from CLAUDE.md. **§10 is the printable master
+checklist** — every check in this doc as a tick-box with a blank for the
+measured value, plus a ledger accounting for every physical component
+(checked, deferred, or disconnected by design).
 
 Audit provenance: the 2026-08-09 adversarial audit (`AUDIT_HANDOFF_P0.md`,
 repo root) found the then-current P0 plan non-executable. Everything it
@@ -124,13 +136,45 @@ path; ros phase installs binary debs, no source build of ROS itself):
    Zero 2W radio has no 5 GHz), your SSH public key, SSH enabled.
    The Imager writes this as cloud-init `user-data`/`network-config` on the
    FAT boot partition — editable after flashing if something was mistyped.
-2. First boot on **USB power, bare Pi, nothing attached**. Patience budget:
-   cloud-init generates host keys and creates the user on first boot; on this
-   hardware allow **up to 15 minutes** before declaring failure. Watch the
-   router's DHCP table for `rasptank`.
-3. Record, verbatim, into the table in §9: time-to-first-SSH, `free -m` after
-   5 min idle, `systemd-analyze`, `vcgencmd measure_temp` (if present),
-   whether `apt-get update` completes.
+2. First boot on **USB power, bare Pi, nothing attached** — no HAT, no chassis,
+   nothing on the GPIO header (rules P1/G2). Patience budget: cloud-init
+   generates host keys and creates the user on first boot; allow **up to 15
+   minutes** before declaring failure, and **do not interrupt it** — Canonical
+   warns that interrupting cloud-init means starting over.
+3. Find it on the network — see §3.5, **not** `rasptank.local`.
+4. Record, verbatim, into the table in §9: time-to-first-SSH, `free -m` after
+   5 min idle, `systemd-analyze`, whether `apt-get update` completes.
+
+### What normal looks like `[measured 2026-08-17 on hardware]`
+
+The one successful boot this project has ever had, so you can tell normal from
+wrong. All figures from that board's own logs.
+
+| Quantity | Measured | Notes |
+|---|---|---|
+| Kernel → userspace ready | **9.8 s kernel + 4 min 39 s userspace = 4 min 49 s** | `systemd-analyze` |
+| cloud-init total | **288 s** | datasource `NoCloud [seed=/dev/mmcblk0p1]`. ~2.5× Canonical's "typically under 2 min" — `cloud-init analyze blame` says why |
+| WiFi association → DHCP | within the first boot | associated, then DHCP lease |
+| avahi / `<host>.local` | **only at 12:34:41 — the LAST minute of first boot** | it is installed *by* cloud-init, so it cannot exist earlier. See §3.5 |
+| OOM events | **zero** | on 512 MB, with no zram yet configured |
+| Undervoltage warnings | **zero** | ⚠️ **not exculpatory** — the Zero range has *no undervoltage detector*, so it cannot report one |
+| Kernel | `6.8.0-1047-raspi` | record yours; it identifies the image point-release |
+
+> [!WARNING]
+> Two traps in that table. **`<host>.local` cannot work until cloud-init
+> finishes** — mDNS is a convenience, never a discovery method (§3.5). And
+> **"zero undervoltage events" is not evidence of good power** on this board
+> family; it is incapable of reporting it.
+
+### 3.5 Finding the Pi — ranked, most robust first
+
+| Rank | Method | Robustness | Notes |
+|:-:|---|---|---|
+| **1** | **DHCP reservation by MAC, made BEFORE first boot** | Highest | Deterministic, works from the first DHCP request, survives re-images, needs zero on-Pi config. Read the MAC off the board or the router lease |
+| 2 | **USB gadget ethernet** — `modules-load=dwc2,g_ether` in `cmdline.txt` + `dtoverlay=dwc2,dr_mode=peripheral` | High, and **WiFi-independent** | Gives you a link-local path to a Pi whose WiFi config is wrong — exactly the 2026-08-17 failure class. Must use the port marked **`USB`**, not `PWR IN` |
+| 3 | Static IP in cloud-init `network-config` | Medium | Reports exist of `network-config` being silently ignored on 24.04 Pi images — belt-and-braces, not primary |
+| 4 | `nmap -sn <subnet>/24` then `arp -a`, grep Pi OUIs `b8:27:eb dc:a6:32 e4:5f:01 d8:3a:dd 28:cd:c1` | Medium | Good *confirmation*, poor *plan* — needs the subnet, can't tell two Pis apart |
+| 5 | mDNS / `rasptank.local` | **Lowest — never depend on it** | Installed *by* cloud-init (needs network, which is what you're looking for); not seeded on Ubuntu Server; doesn't cross subnets |
 
 **Verdict rules:**
 - SSH within 15 min and >150 MB available after settle → OI-06 **RESOLVED,
@@ -166,6 +210,32 @@ sudo python3 tools/provision_pi.py --only mem           # zram: zstd, 50 %
 free -m                                                  # record: swap line now zram
 ```
 
+### First-login verification block — run this before anything else
+
+```bash
+cloud-init status --wait --long     # want: status: done   (not degraded/error)
+cloud-init analyze blame | head -20 # ranks the slow modules — names your 288 s
+uname -r                            # record: the image point-release
+free -m                             # record: available MB (OI-06 wants >150)
+systemd-analyze                     # record: kernel + userspace time
+sudo grep -iE 'warn|error' /var/log/cloud-init.log | head
+```
+
+`cloud-init status` values: `done` / `running` / `error` / `degraded` /
+`disabled`. Anything but `done` is worth reading the log for before continuing.
+
+> [!NOTE]
+> **The boot-#2 trap**: cloud-init decides "is this a first boot?" by comparing
+> `instance-id`. Editing `user-data` on the boot partition **without bumping
+> `instance-id` silently does nothing** — it looks broken but is working as
+> designed. Same class: hand-editing `/etc/netplan/50-cloud-init.yaml` gets
+> reverted; write `/etc/netplan/99-robot2.yaml` plus
+> `/etc/cloud/cloud.cfg.d/99-disable-network-config.cfg` containing
+> `network: {config: disabled}` instead.
+>
+> `cloud-init clean` is a **bench tool, not a field tool** — it can overwrite
+> SSH host keys and passwords.
+
 The `--dry-run` first is not ceremony: `provision_pi.py` shows diffs before
 writing and read-back-verifies after — use that. Disable the unattended
 background jobs that eat a Zero 2W alive during a bench session:
@@ -180,6 +250,24 @@ noise to every measurement.)
 ---
 
 ## 5. Remaining provisioning phases
+
+> [!WARNING]
+> **`boot-cfg` is the point of no return for debugging.** `dtoverlay=disable-bt`
+> moves the PL011 to GPIO14/15 — the only UART pins on the header — and the
+> phase strips the console tokens. There is **no configuration where a serial
+> console and the RPLIDAR C1 both own that UART**. The moment this phase
+> completes you have permanently given away your lowest-level debugging
+> channel: the one you would want if the board ever goes dark.
+>
+> Think of the board as having two named states, and cross deliberately:
+>
+> | State | Config | Purpose |
+> |---|---|---|
+> | **`diag`** | console on serial0, no `disable-bt`, lidar unplugged | First boots, cloud-init watching, brick triage |
+> | **`flight`** | `disable-bt`, console tokens stripped, `serial-getty@ttyAMA0` disabled **and masked** | Normal operation |
+>
+> Stay in `diag` until the board has booted cleanly at least **twice** and you
+> have SSH. Only then cross to `flight`.
 
 ```bash
 sudo python3 tools/provision_pi.py --only boot-cfg      # disable-bt, i2c on, console stripped
@@ -326,6 +414,23 @@ deadman survives **and the endpoints above still hold**) closes the day.
 
 ---
 
+## 7.5 Ending a session — the step that cost us a board
+
+> [!CAUTION]
+> The 2026-08-17 session ended by **cutting power without a shutdown**, and the
+> board never booted again. Yanking power is the documented cause of "booted
+> once, never again."
+
+| # | Step | Why |
+|---|---|---|
+| 1 | `sudo poweroff` over SSH, **wait for the LED to settle** | Flushes the card; avoids the corruption class entirely |
+| 2 | Only then remove power — **upstream**, at the wall or an inline switch, never by unplugging the Pi's micro-USB | Repeated replugging lifts the `PWR IN` pads (rule P2) |
+| 3 | Revert any debug instrumentation (`BOOT_UART`, `uart_2ndstage`) | It collides with the lidar's UART (rule G4) |
+| 4 | Record numbers + anything left in a non-default state in [day0-session-log.md](day0-session-log.md) | An undocumented state change is the thing you'll disbelieve tomorrow |
+
+If the Pi is unreachable and you *must* cut power, write down that you did —
+it changes how the next boot's evidence should be read.
+
 ## 8. Abort criteria
 
 Stop the session, write the handoff note, power down — do not improvise past
@@ -361,6 +466,14 @@ One line per check, in execution order, with the expected result and a blank
 to record the real one. Section references point back into this doc. A box
 that cannot be ticked is not skipped silently — it gets a note and stays open.
 
+### A0 — hardware rules (every session, no exceptions)
+- [ ] [hardware-rules.md](hardware-rules.md) read — P1 (one 5 V source) and
+      G1 (no UART on an unpowered Pi) understood
+- [ ] Board bare / off the chassis for all OS bring-up work
+- [ ] Power switched **upstream**, never at the Pi's micro-USB (P2)
+- [ ] Multimeter in the **voltage** jack (M1)
+- [ ] Session log open, ready to record
+
 ### A — before leaving the desk
 - [ ] `provision_pi.py` clone owner + `--branch twin-rebuild-2026-08-16` pin
       present (§0.1, commit `9944a2d`) — verify in the checkout you bootstrap from
@@ -380,11 +493,17 @@ that cannot be ticked is not skipped silently — it gets a note and stays open.
 - [ ] Batteries set ASIDE — nothing until phase F needs them
 
 ### C — OS boot, OI-06 (§3)
+- [ ] **Exactly ONE 5 V source** — HAT off / board bare, nothing on GPIO (P1/G2)
+- [ ] DHCP reservation created for the board's MAC **before** first boot (§3.5)
 - [ ] SD flashed: Ubuntu Server 24.04 arm64, hostname `rasptank`, user
       `rasptank`, 2.4 GHz WiFi, SSH key seeded
 - [ ] Bare Pi, USB power, first boot ≤ 15 min to SSH → time: ____ min
+      (baseline: cloud-init 288 s, ~4 min 49 s to userspace)
+- [ ] `cloud-init status --wait --long` → **done**? ____
+- [ ] `uname -r` → ____ · `systemd-analyze` → ____
 - [ ] `free -m` after 5 min settle → available: ____ MB (want > 150)
 - [ ] `apt-get update` completes without OOM
+- [ ] **Second cold boot also reaches SSH** → ____ (one boot is not "boots")
 - [ ] (only on failure) reflash tried · spare card tried · UART console capture
       taken → verdict: ____
 
@@ -436,6 +555,13 @@ that cannot be ticked is not skipped silently — it gets a note and stays open.
 - [ ] A5: `kill -9` motor_bridge mid-command → tracks stop in ____ ms (deadman)
 - [ ] Services first boot: both active, sensors publish, NOTHING commands motion
 - [ ] A13: kill bringup service → deadman survives, endpoints still hold → __
+
+### Z — ending the session (§7.5)
+- [ ] `sudo poweroff` issued, LED settled **before** power removed
+- [ ] Power removed upstream, not at the Pi's connector
+- [ ] Debug instrumentation reverted (`BOOT_UART` / `uart_2ndstage`)
+- [ ] All measured numbers written into the session log with evidence tags
+- [ ] Anything left in a non-default state recorded
 
 ### H — coverage ledger: every part of the robot, accounted for
 

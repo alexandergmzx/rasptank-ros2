@@ -259,7 +259,11 @@ pick an image and says why.
 
 Everything the drivers embed that only the robot can verify. Each row is
 [implemented, UNVERIFIED on hardware] until its check runs; the check column
-is the bench runbook.
+is the bench runbook — the executable version lives in
+[`docs/day0-runbook.md`](docs/day0-runbook.md), with
+[`docs/hardware-rules.md`](docs/hardware-rules.md) as its non-negotiable
+preconditions and [`docs/pi-hardware-triage.md`](docs/pi-hardware-triage.md)
+for when a board won't boot ([`docs/`](docs/README.md) indexes all four).
 
 | # | Assumption (tag) | Embedded in | P0 verification |
 |---|---|---|---|

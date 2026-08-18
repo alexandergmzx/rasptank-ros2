@@ -250,7 +250,47 @@ marginality (a card can read perfectly in a USB reader, which has its own
 controller and fresh contacts, yet fail the Pi's direct 3.3 V SD interface) ·
 dead SoC/board.
 
-## Next — REVISED 2026-08-17 23:15 after the validity research
+## 9. Session end — 2026-08-17 ~23:40
+
+| Test | Result | Weight |
+|---|---|---|
+| Plain boot, card re-imaged | still dark | — |
+| USB device-boot enumeration, SD removed | **nothing enumerated** | ⚠️ see below |
+| Cable proof: same micro-USB cable enumerated a Logitech G915 keyboard | **cable carries data** ✅ | high |
+| Multimeter rail check | **NOT RUN** | — |
+
+> [!WARNING]
+> **The USB negative is not yet valid.** It was run without excluding false
+> negative **F1** — whether the connection grounded the OTG **ID pin**. A cable
+> proven data-capable on another device is fully compatible with an **OTG
+> adapter** that forces the SoC into *host* mode, where it will never enumerate
+> as a device. A plain micro-B **cable** is required, and it must go into the
+> **middle** port marked `USB`, not `PWR IN`.
+>
+> Until that clean re-run, **"dead SoC" is unsupported by the evidence.**
+> Discovered in the 2026-08-18 research pass, after the session ended.
+
+**Where it stands**: undetermined. Two observations carry weight zero on this
+board family (dark LED, silent UART — see the triage doc's "two facts"), one
+observation is invalid pending a re-run, and the decisive rail measurement was
+never taken.
+
+## Next — the procedure now lives in [pi-hardware-triage.md](pi-hardware-triage.md)
+
+The ladder, test procedures, false-negative list and truth table that used to
+be written out here have been **promoted into
+[pi-hardware-triage.md](pi-hardware-triage.md)** so there is exactly one
+canonical copy that cannot drift. The rules they implied are in
+[hardware-rules.md](hardware-rules.md).
+
+**Tomorrow, in order**: clean **T2** (plain micro-B cable, `USB` port, no SD,
+nothing in `PWR IN`, board bare off the HAT) → **T3** rail voltages (pin 2 =
+5 V, pin 1 = 3.3 V, black on pin 6) → verdict from the truth table.
+
+<details>
+<summary>Superseded — the 2026-08-17 23:15 version of this plan (kept for provenance)</summary>
+
+## Superseded — REVISED 2026-08-17 23:15 after the validity research
 
 The old plan (instrumented UART power-on) is superseded: the instrumentation
 is gone with the re-image, and the research showed that test cannot identify
@@ -305,5 +345,8 @@ total silence + dark = ROM never loaded `bootcode.bin` → contacts → USB
 `lsusb 0a5c:2764` board-aliveness test → multimeter on pins 2/6 → freshly
 flashed spare card.
 
-Full ladder and rationale: the session plan at
-`~/.claude/plans/help-me-plan-to-piped-candy.md`.
+Full ladder and rationale: **[pi-hardware-triage.md](pi-hardware-triage.md)**
+(promoted 2026-08-18 from the out-of-repo session plan, so the procedure lives
+in version control alongside the code it serves).
+
+</details>
