@@ -78,9 +78,15 @@ repeated over ~6 minutes, found nothing. Operator note: the ACT LED was
 
 Card mounted at `/dev/sdf` (`system-boot` + `writable`). Findings:
 
-- **Boot #2 never started** `[measured]`: zero syslog/kern.log entries after
-  18:35:50Z, exactly one `Booting Linux` in kern.log, no wtmp reboot records.
-  The failure is **pre-kernel** — nothing about the OS is implicated.
+- **No second KERNEL ever ran** `[measured]`: zero syslog/kern.log entries
+  after 18:35:50Z, exactly one `Booting Linux` in kern.log, no wtmp reboot
+  records. The failure is **pre-kernel** — nothing about the OS is implicated.
+  **Qualification (2026-08-17 23:00)**: this is *non-discriminating* evidence.
+  A failure at or before `bootcode.bin` writes nothing to the media, so this
+  observation is produced equally by every hypothesis (no power, dead PMIC,
+  SoC held in reset, card not read). It says the OS is innocent; it says
+  nothing about *which* pre-kernel stage failed. Earlier wording in this log
+  overstated it.
 - **Media healthy** `[measured]`: all 371 files on `system-boot`
   read-verified (md5 pass), **zero I/O errors**; `bootcode.bin`, all
   `start*.elf`/`fixup*.dat`, and the Zero 2 W DTB present.
@@ -89,9 +95,18 @@ Card mounted at `/dev/sdf` (`system-boot` + `writable`). Findings:
   stripped it**, so the kernel serial console is available for debugging.
 - **Kernel is `6.8.0-1047-raspi`** — at/after the fix for Launchpad #2060942
   (ACTPWR trigger built as a module; released 2026-02-04 in 6.8.0-1047.51).
-  Consequence: on this image a booted, idle Zero 2 W shows a **steady-ON**
-  LED, so "completely dark" genuinely means *not booted*. The LED is a
-  trustworthy witness on this board.
+  **RETRACTED 2026-08-17 23:00 — the inference drawn from this was WRONG.**
+  This log originally concluded "a booted idle Zero 2 W shows a steady-ON LED,
+  so completely dark genuinely means not-booted; the LED is a trustworthy
+  witness." That is a **category error**: the ACT LED at power-on (GPIO29) is
+  driven by **GPU firmware** — dt-blob `pins_pi02w`, `pin@p29` — *before any
+  kernel exists*, so a kernel-side LED fix cannot govern the observation
+  window. Worse, there is **no positive control**: this board has never once
+  been observed with a lit ACT LED (it was dark before the re-image, and its
+  state during the one successful boot was never recorded). **The LED evidence
+  is void and must not be used to argue the board was already failing** — a
+  Zero with no bootable card shows no light at all, which fully explains the
+  pre-re-image darkness.
 - **netplan `50-cloud-init.yaml` correct** `[measured]`: `wifis: wlan0:` with
   `access-points:`, `dhcp4: true`, `optional: true`. Rules out the known
   Imager bug that produces WiFi-on-first-boot-only.
@@ -123,19 +138,88 @@ pre-kernel stages talk.
 
 Post-edit re-verify: all 371 files still read clean, zero errors.
 
+## 6. Serial capture attempt — 22:38–22:50, result NULL and UNINTERPRETABLE
+
+FTDI USB-UART on `/dev/ttyUSB0` (kernel-detected `ftdi_sio`, world-readable
+node), configured 115200 8N1 raw, held exclusively, adapter stable throughout
+(no re-enumeration in dmesg during the window). **10-minute capture: 0 bytes.**
+
+**This null does NOT establish "the ROM never read the card"** — confidence it
+is valid evidence for that specific claim ≈ **10%**; confidence it is simply
+uninterpretable ≈ **85%**. Two independent defeaters:
+
+1. **Non-identification.** Pre-Pi4 silicon has **no mask-ROM UART**. The first
+   possible byte requires `bootcode.bin` to have been read AND executed, so
+   silence covers the whole union: no 5 V, dead PMIC, SoC in reset, SoC not
+   clocking, card not selected, card not read. "ROM never read the card" is a
+   strict *subset* of what silence means.
+2. **No positive control.** No byte has ever transited this adapter → this
+   wiring → this terminal from this board. A TX↔TX swap is silent; a HAT-
+   connected C1 loading GPIO14 is silent; and it was never confirmed the board
+   was even powered during the window.
+
+Instrumentation validity itself checks out *in principle*: the `BOOT_UART`
+sed-patch is the officially documented technique, field-confirmed on a Zero
+2 W (KittenLabs 2024); firmware stage uses **PL011 at a firmware-fixed
+115200**, so the mini-UART/core-clock instability does not apply and a baud
+mismatch would give garbage, not silence; Bluetooth is irrelevant pre-kernel,
+so the missing `disable-bt` is not a factor; and our `uart_2ndstage=1` landed
+in the `[all]` section (verified) so the conditional-filter trap does not
+apply. One counter-precedent exists: raspberrypi/documentation#1357, a
+byte-correct patch on a Pi 3B+ producing nothing, closed unexplained.
+
+**Gate before this test is repeated**: FTDI loopback self-test (jumper the
+adapter's own TX→RX, type, see echo). PASS ⇒ null survives as a datum.
+FAIL ⇒ strike the capture from the record entirely.
+
+## 7. Card 1 RE-IMAGED — 23:10, operator decision
+
+Operator re-flashed card 1 with Raspberry Pi Imager (observed in progress,
+PID 952468). Consequences:
+- **Revert ledger R1/R2 CLEARED** — the `bootcode.bin` patch and
+  `uart_2ndstage=1` are wiped with the re-image. No debt outstanding.
+- **Firmware-stage UART instrumentation is GONE.** Any further boot attempt
+  on this card emits nothing before the kernel; re-instrument if that
+  visibility is wanted again.
+- Card 1's forensic contents are overwritten. All extracted findings above
+  were already recorded here before the flash; a file-level evidence copy was
+  attempted at 23:10 but refused because Imager held the device exclusively.
+
+## 8. NEW HAZARDS identified by research — read before the next power-on
+
+1. **⚠ FTDI back-feed may itself be causing the darkness.** A 3.3 V adapter's
+   TX idles HIGH; with the Pi unpowered this back-feeds through the GPIO
+   clamp diode into the 3V3 rail and is a **documented cause of a Pi that
+   never starts until the wire is removed**. Rule: **GND first, Pi powered
+   first, adapter USB last** — and test at least once with the adapter
+   fully disconnected.
+2. **⚠ Adeept HAT dual-source.** The RaspTank HAT powers the Pi **via the
+   GPIO header**, and Adeept's own docs forbid simultaneous USB + Vin. A Pi
+   on the HAT while fed at PWR IN is that forbidden configuration — a
+   documented killer of the 3V3 regulator. Never run any test with two
+   sources live.
+3. **Never hot-replug at the Pi's micro-USB to power-cycle** — that is the
+   exact mechanical action suspected of lifting the PWR-IN pads. Switch
+   power upstream (inline switch / at the wall).
+4. **Underside test pads (CORE, 1V8, RUN) are ~1 mm and close-spaced** — a
+   slipped probe permanently kills the SoC. Prefer header pins 1/2/4/6.
+5. **DMM in the 10 A jack used for a voltage reading = dead short.** Check
+   the jack before probing.
+
 ---
 
-## Revert ledger — DEBT, do not lose
+## Revert ledger — CLEARED 2026-08-17 23:10 by the card re-image
 
 | # | Change | Where | Revert |
 |---|---|---|---|
 | R1 | `bootcode.bin` BOOT_UART=1 | card `system-boot/` | `cp bootcode.bin.orig bootcode.bin` |
 | R2 | `config.txt` `uart_2ndstage=1` | card `system-boot/` | delete the marked block |
 
-**Why this matters**: both send firmware chatter out **GPIO14**, which is the
-RPLIDAR C1's RX line (CLAUDE.md: "UART is the lidar's"). Leaving them in place
-would inject bytes at the lidar during every boot. Revert before runbook §5's
-lidar wiring, i.e. before `boot-cfg`.
+**Why this mattered**: both send firmware chatter out **GPIO14**, the RPLIDAR
+C1's RX line (CLAUDE.md: "UART is the lidar's") — left in place they would
+inject bytes at the lidar every boot. **Both are now gone with the re-image;
+no debt outstanding.** Re-read this ledger if the instrumentation is ever
+re-applied.
 
 ## Evidence banked toward the runbook §9 table
 
@@ -166,7 +250,51 @@ marginality (a card can read perfectly in a USB reader, which has its own
 controller and fresh contacts, yet fail the Pi's direct 3.3 V SD interface) ·
 dead SoC/board.
 
-## Next — Phase 1, one instrumented cold power-on
+## Next — REVISED 2026-08-17 23:15 after the validity research
+
+The old plan (instrumented UART power-on) is superseded: the instrumentation
+is gone with the re-image, and the research showed that test cannot identify
+the fault anyway (§6). Revised order, cheapest and most-decisive first:
+
+1. **Power on with the FTDI COMPLETELY DISCONNECTED**, Pi bare off the HAT,
+   nothing on the GPIO header. Hazard 1 in §8 says the adapter itself can be
+   holding the board off. Free; do this before anything else.
+2. **FTDI loopback self-test** — the gate that makes any future serial null
+   meaningful.
+3. **rpiboot / USB device-mode enumeration** — *the highest-information
+   action*. SD card OUT, Pi bare, nothing on GPIO, data-capable micro-USB
+   cable into the Pi's **centre `USB` (OTG)** port — NOT `PWR IN` — direct to
+   a laptop port, no hub. Watch `lsusb`/`dmesg` for **`0a5c:2764` (BCM2710
+   Boot)**, allow 30 s, repeat 3 power cycles before calling it negative.
+   - **PASS** (enumerates; a loop on "Sending bootcode.bin" still counts):
+     SoC, boot ROM, PMIC, core rails, oscillator and USB PHY are all ALIVE —
+     the board is not dead. It also **powers through OTG, bypassing the
+     suspect PWR-IN joint**, so it tests the top hypothesis in the same
+     action. Follow with: retry a normal PWR-IN boot bare (still dark ⇒
+     PWR-IN connector/cable confirmed), and `rpiboot -d
+     mass-storage-gadget` (card never appears while the laptop reader reads
+     it fine ⇒ **SoC alive, SD interface dead**, no desoldering needed).
+   - **NEGATIVE** after all gotchas cleared: SoC is not executing its boot
+     ROM. Confirm with the DMM — 5 V at header pin 2, 3V3 at pin 1, black on
+     pin 6. **5 V present + 3V3 absent is the decisive board-death
+     signature** ⇒ replace the board. 5 V absent ⇒ power path, not yet a
+     board verdict.
+
+### Posterior ranking of why the board is dark (research, 2026-08-17)
+
+The decisive prior: **it booted completely, minutes earlier.** That kills the
+storage-degradation and always-bad-slot narratives. The only events between
+working and dark were a yanked power cable and re-application of power.
+
+| Rank | Hypothesis | P |
+|---|---|---|
+| 1 | micro-USB **PWR-IN joint / cable / power path** — the only physical action taken was pulling the plug, the exact mechanism that lifts the Zero's PWR-IN pads | ~0.27 |
+| 2 | **HAT / chassis interference** (GPIO-fed dual-source, FTDI/C1 back-feed, RUN pad) | ~0.22 |
+| 3 | **SD not read** (slot contacts/seating) — signature matches, but the card was *not* removed between the good boot and the first dark power-on | ~0.18 |
+| 4 | **Dead SoC / PMIC / rail short** | ~0.15 |
+| — | boot files unreadable by the Pi's SD controller though clean in a reader; board booting but invisible | ~0.08 |
+
+## Superseded — Phase 1, one instrumented cold power-on
 
 Bare Pi off the chassis, card seated firmly, USB-UART on pins 6 (GND) /
 8 (GPIO14 TXD → adapter RX) / 10 (GPIO15 RXD → adapter TX) at 115200 8N1,
