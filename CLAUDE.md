@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Adeept RaspTank Pro — ROS 2 Jazzy packages for robot2 of the two-robot fleet.
+Adeept RaspTank Pro — ROS 2 Jazzy packages for robot2 of the three-robot fleet.
 System-level design lives in the fleet repo: `robot-fleet/docs/architecture.md`
 (decisions D-nn, open items OI-nn). This file is the robot's hard truth.
 
@@ -54,8 +54,9 @@ Simulation numbers validate the STACK, never the robot.
   freed ultrasonic port. Pin/interface assignment is [vendor source /
   verified from kit docs]. **"No serial console, no other UART users" is
   [implemented, UNVERIFIED on hardware], corrected from a false
-  `[verified]` tag (audit finding B-09, 2026-08-09)** — no code has run
-  on the Pi yet, so nothing about the RUNNING system's actual UART state
+  `[verified]` tag (audit finding B-09, 2026-08-09)** — no fleet
+  code has run on the Pi yet (its one boot, 2026-08-17, was a stock image
+  that never reached SSH), so nothing about the RUNNING system's actual UART state
   has been verified. `provision_pi.py` only appends
   `dtoverlay=disable-bt` to `config.txt` and strips two exact
   `console=serial0,115200`/`console=ttyAMA0,115200` tokens from
@@ -165,8 +166,7 @@ contact physics under the SAME seam as rasptank_sim. Gates G1–G5 all passed
 Rebuild the asset after ANY include-closure change (xacro/meshes/arm_poses →
 urdf_to_usd `--no-collision-from-visuals` → arena builder; the exact
 invocations live in `rasptank_twin/usd/README.md` — written at the rebuild;
-usd/ is gitignored, built artifacts only). This mandate SUPERSEDES the
-pre-rebuild "within tolerance, not rebuilt" freeze. The arm: position
+usd/ is gitignored, built artifacts only). The arm: position
 drives authored at arena build (stow-targeted, so a bare arena settles at
 stow); `twin_arm_agent` owns the contract and feeds the runner via the
 sim-internal `servo_target` seam; physics truth on `sim/arm_ground_truth`.
@@ -251,8 +251,9 @@ for driver-level dev and the test suites only.
 Provisioning (blank SD → fleet-ready): `tools/provision_pi.py` —
 implemented with `--dry-run`, diff-before-write, read-back verify, and a
 fake-target self-test suite (`rasptank_bringup/test/test_provision_pi.py`).
-**The flash phase stays gated on OI-06** (conflicting Zero 2W boot reports;
-the flash-and-boot measurement decides the image) — the tool refuses to
+**The flash phase stays gated on OI-06** (Ubuntu 24.04 booted once on the
+Zero 2W [measured 2026-08-17], but time-to-SSH and `free -m` were not
+measured, and the board went dark on the next power-on) — the tool refuses to
 pick an image and says why.
 
 ## Hardware assumptions — the P0 bench runbook seed
@@ -280,7 +281,7 @@ for when a board won't boot ([`docs/`](docs/README.md) indexes all four).
 | A11 | sllidar_ros2 builds on Jazzy/arm64; C1 @460800 on /dev/ttyAMA0 (OI-09) | `lidar_launch.py`, provision src phase | P0: build, then `ros2 topic hz /robot2/scan` |
 | A12 | laser_filters sector filter behaves on Pi/arm64 as measured on x86 [measured x86 sim only] | `scan_mask.yaml` + chain launch | `check_mask_active.py` against the real lidar (P1 bag) |
 | A13 | Unit paths `/home/rasptank/rasptank_ws`, fleet domain 20 (D-09) | `systemd/*.service` | first boot: both units active; kill bringup — deadman survives |
-| A14 | C1's ~800 mA typical spin-up current (vs 230 mA steady) survives on the freed ultrasonic port's 5 V tap [estimate — no rail current rating found for that tap; datasheet: `docs/datasheets/RPLIDAR_C1_datasheet.pdf` p.13] | wiring choice only, no driver code | power C1 from the intended tap WITH the IMU also running (bus-error check needs it up), watch for Pi brownout / MPU6050 I2C bus-error-count increments / C1 self-protection shutdown at motor-start; fallback is a verified regulated 5V/BEC supply within the C1's 4.8-5.2V input envelope, not an unqualified battery and not a code change |
+| A14 | C1's ~800 mA typical spin-up current (vs 230 mA steady) survives on the freed ultrasonic port's 5 V tap [estimate — no rail current rating found for that tap; datasheet: fleet repo `docs/datasheets/RPLIDAR_C1_datasheet.pdf` p.13] | wiring choice only, no driver code | power C1 from the intended tap WITH the IMU also running (bus-error check needs it up), watch for Pi brownout / MPU6050 I2C bus-error-count increments / C1 self-protection shutdown at motor-start; fallback is a verified regulated 5V/BEC supply within the C1's 4.8-5.2V input envelope, not an unqualified battery and not a code change |
 | A15 | C1 zero-angle: **now has a [vendor datasheet] prior (2026-08-16 web research)** — Fig 2-4 p.11 documents 0° dead-ahead, CW-increasing, left-hand frame, with the cable exiting the OPPOSITE face (Fig 4-1's index mark); sllidar_ros2 flips to REP-103 CCW (`M_PI - angle`), so cable-aft mounting puts ROS 0 rad at robot +x. Still UNVERIFIED on this unit | `scan_mask.yaml` sectors and any forward-arc logic depend on it | P0, with the robot stationary: place a single object at a known bearing and read which `/robot2/scan` index it lands in — now a CONFIRMATION of the datasheet convention rather than a blind search. **Hardware-only**; the sim twin authors its own lidar frame, so no sim number waits on this |
 | A16 | Physical joint ↔ PCA9685 channel map: ch0 pan / ch1 shoulder / ch2 elbow / ch3 gripper / ch4 camera tilt [vendor source: webServer.py runtime `singleServo()` calls — its `servoPosInit()` initConfig IDs are OFFSET BY ONE, vendor inconsistency, runtime map treated as authoritative] | future hardware `arm_bridge` only (the sim stack speaks joint names; OI-11 arm half) | post-P4 bench: command each channel alone at low travel, watch which joint moves |
 | A17 | Servo count↔angle: ~2.556 counts/deg about neutral 300 [vendor source: functions.py pwmGenOut]; neutral 300 is NOT the midpoint of RPIservo's [100,560] — vendor calibration internally inconsistent | future `arm_bridge` count table; URDF limits derive from it | post-P4 bench: per-joint count→angle fit (protractor/photo), replaces 2.556 with [measured] |
@@ -295,7 +296,7 @@ replace a proper P1 survey.
 
 | Quantity | Measured | Status |
 |---|---|---|
-| C1 scan plane height above ground | **≈ 0.10 m** | **CONFIRMS the authored `z=0.10`** |
+| C1 scan plane height above ground | **≈ 0.10 m** | matches `lidar_z_ground` = 0.10; the URDF joint uses `lidar_z` = 0.05, relative to base_link |
 | Chassis envelope (L × W × H, tracks included) | **0.20 × 0.16 × 0.07 m** | new datum |
 | Lidar forward offset `x` | not measured | stays **[estimate]** at 0.08 |
 | C1 zero-angle / cable convention | unresolved | A15, hardware-only |
@@ -314,22 +315,11 @@ whole occluder stack shifted down with it — relative occlusion geometry
 unchanged, absolute heights now honest. `x=0.08` stays [estimate]; P1
 measures (ADR 0027: the corridor-degenerate axis).
 
-### Cross-check: URDF chassis box vs the measured envelope
+### URDF chassis box
 
-| Axis | URDF box | Measured envelope | Delta |
-|---|---|---|---|
-| length | 0.19 | 0.20 | 0.010 m |
-| width | 0.14 | 0.16 | 0.020 m |
-| height | 0.055 | 0.07 | 0.015 m |
-
-**Superseded at the rebuild (2026-08-16):** the freeze this paragraph used
-to record ("within 0.02 m tolerance, not regenerated") no longer applies —
-the rebuilt collision box IS the measured envelope (0.20×0.16 footprint,
-top at 0.070; underside clearance [estimate]), the visual is the owner's
-own CAD meshes fit-scaled onto it (non-evidence, G10-gated), and
-`rasptank_twin/usd/README.md`'s rebuild mandate replaces the freeze: any
-include-closure change regenerates the USD. The deltas' expected shape
-(tape includes tracks) is now moot — the envelope is authored as measured.
+The collision box IS the measured envelope (0.20×0.16 footprint, top at
+0.070; underside clearance [estimate]). The visual is the owner's own CAD
+meshes fit-scaled onto it (non-evidence, G10-gated).
 
 ### Cross-check: nav2 `robot_radius` — reported, not changed
 
